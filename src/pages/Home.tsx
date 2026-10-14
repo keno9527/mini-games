@@ -31,13 +31,7 @@ export default function Home() {
   useEffect(() => {
     getGames()
       .then((games) => {
-        const visibleGames = games.filter((game) => !hiddenGameIds.has(game.id))
-        // Shuffle once per visit so ranking refreshes keep the unranked order stable.
-        for (let i = visibleGames.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1))
-          ;[visibleGames[i], visibleGames[j]] = [visibleGames[j], visibleGames[i]]
-        }
-        setGames(visibleGames)
+        setGames(games.filter((game) => !hiddenGameIds.has(game.id)))
       })
       .catch(() => setError('本地游戏配置读取失败，请刷新页面重试'))
       .finally(() => setLoading(false))
@@ -58,10 +52,6 @@ export default function Home() {
   }, [])
 
   const top5 = ranking.slice(0, 5)
-  const rankPositions = new Map(top5.map((item, index) => [item.gameId, index]))
-  const sortedGames = [...games].sort(
-    (a, b) => (rankPositions.get(a.id) ?? top5.length) - (rankPositions.get(b.id) ?? top5.length),
-  )
 
   return (
     <main className="page-shell plaza-library">
@@ -91,7 +81,7 @@ export default function Home() {
           )}
           {!loading && !error && (
             <div className="library-grid">
-              {sortedGames.map((game) => (
+              {games.map((game) => (
                 <GameCard key={game.id} game={game} />
               ))}
             </div>
