@@ -2,7 +2,7 @@
 
 ## 边界
 
-mini-games-fe 包含浏览器 SPA 和本机文件存档中间件。`vite.config.ts:7` 注册 `playerDataPlugin`，在开发和预览服务中挂载 `/__player-data/players`，将数据写入项目根目录的 `data/players/`（`scripts/player-data.ts:205`）。
+mini-games 包含浏览器 SPA 和本机文件存档中间件。`vite.config.ts:7` 注册 `playerDataPlugin`，在开发和预览服务中挂载 `/__player-data/players`，将数据写入项目根目录的 `data/players/`（`scripts/player-data.ts:205`）。
 
 ```mermaid
 flowchart LR

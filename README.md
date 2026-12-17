@@ -1,4 +1,4 @@
-# Mini Games FE
+# Mini Games
 
 一个基于 React + TypeScript + Vite 构建的小游戏合集。通过本机开发或预览服务选择玩家、游玩并保存结算记录。
 

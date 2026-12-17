@@ -4,7 +4,7 @@
 
 ## 项目简介
 
-- 仓库名称：mini-games-fe
+- 工程名称：mini-games
 - 仓库地址：git@github.com:keno9527/mini-games-fe.git
 - 主分支：main
 - 技术栈：React 19 + TypeScript + Vite 8 + React Router 7 + Zustand + Tailwind CSS 3
