@@ -5,6 +5,7 @@ import breakout from '@/games/breakout/manifest.ts'
 import breakoutMobile from '@/games/breakout-mobile/manifest.ts'
 import gomoku from '@/games/gomoku/manifest.ts'
 import gravityGraveyard from '@/games/gravity-graveyard/manifest.ts'
+import inkVoyage from '@/games/ink-voyage/manifest.ts'
 import laserMirror from '@/games/laser-mirror/manifest.ts'
 import memory from '@/games/memory/manifest.ts'
 import minesweeper from '@/games/minesweeper/manifest.ts'
@@ -30,6 +31,7 @@ const gameManifests: readonly GameManifest[] = [
   tetris,
   breakout,
   breakoutMobile,
+  inkVoyage,
   gomoku,
 ]
 

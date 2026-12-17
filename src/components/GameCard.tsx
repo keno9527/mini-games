@@ -3,6 +3,7 @@ import { getGamePresentation } from '@/features/games/catalog'
 import {
   ArrowUpRight,
   GameController,
+  Mountains,
   GridNine,
   Cards,
   Hammer,
@@ -25,6 +26,7 @@ const gameIcons: Record<string, Icon> = {
   'laser-mirror': Lightbulb,
   breakout: Target,
   'breakout-mobile': Target,
+  'ink-voyage': Mountains,
 }
 
 interface Props {
