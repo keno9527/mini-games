@@ -3,8 +3,11 @@ import { isGameShortcut } from '@/features/games/keyboard'
 import { useGamePlay } from '@/hooks/useGamePlay'
 import { ScrollAudio } from './audio.ts'
 import {
+  DASH_COOLDOWN,
   advanceJourney,
   currentMode,
+  discoverWonderNear,
+  requestDash,
   requestLeap,
   spawnWaterRipple,
   startJourney,
@@ -71,6 +74,7 @@ const LEFT_KEYS = ['KeyA', 'ArrowLeft']
 const RIGHT_KEYS = ['KeyD', 'ArrowRight']
 const WIND_KEYS = ['KeyW', 'ArrowUp', 'Space']
 const DUCK_KEYS = ['KeyS', 'ArrowDown']
+const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyJ']
 
 export function useScrollJourney(
   gameId: string,
@@ -83,6 +87,7 @@ export function useScrollJourney(
   const [, refresh] = useReducer((n) => n + 1, 0)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
+  const dashBarRef = useRef<HTMLSpanElement>(null)
   const metricsRef = useRef<CanvasMetrics>({ waterlineY: 500, worldLeftX: 0, scrollPixelSpan: 2400 })
   const pressedRef = useRef(new Set<string>())
   const spritesRef = useRef<ScrollSprites | null>(null)
@@ -214,6 +219,88 @@ export function useScrollJourney(
     [press, release],
   )
 
+  const dispatchEvent = useCallback(
+    (ev: JourneyEvent) => {
+      if (ev.type === 'glyph' && ev.index !== undefined) {
+        audio.playGlyph(ev.index, ev.multiplier ?? 1)
+        refresh()
+      } else if (ev.type === 'line_complete') {
+        audio.playStamp()
+        refresh()
+      } else if (ev.type === 'zone_enter') {
+        audio.playSwitch(ev.leg ?? 0)
+        refresh()
+      } else if (ev.type === 'mode_change') {
+        if (ev.mode === 'boat') {
+          audio.playOar(0.85)
+          showVerse('boat')
+        }
+        refresh()
+      } else if (ev.type === 'dodge') {
+        audio.playDodge(ev.multiplier ?? 1)
+        refresh()
+      } else if (ev.type === 'dash') {
+        audio.playDash()
+        refresh()
+      } else if (ev.type === 'bounce') {
+        audio.playBounce()
+        refresh()
+      } else if (ev.type === 'fork_right') {
+        audio.playAlchemy(true)
+        refresh()
+      } else if (ev.type === 'fork_wrong') {
+        audio.playForkWrong()
+        refresh()
+      } else if (ev.type === 'surface') {
+        audio.playRipple()
+        audio.playSwitch(5)
+        refresh()
+      } else if (ev.type === 'bloom') {
+        audio.playWind()
+        refresh()
+      } else if (ev.type === 'wonder') {
+        audio.playWonder()
+        refresh()
+      } else if (ev.type === 'stumble') {
+        audio.playStumble(currentMode(run) === 'boat')
+        refresh()
+      } else if (ev.type === 'updraft') {
+        audio.playUpdraft()
+      } else if (ev.type === 'streak_milestone') {
+        showVerse('streak')
+        refresh()
+      } else if (ev.type === 'oar') {
+        audio.playOar(0.6)
+      } else if (ev.type === 'wind_start') {
+        audio.playWind()
+        showVerse('wind')
+      } else if (ev.type === 'contemplate') {
+        showVerse('contemplate')
+      } else if (ev.type === 'scroll_end') {
+        audio.playStamp()
+        refresh()
+      }
+    },
+    [audio, run, showVerse],
+  )
+
+  const handleEvent = useEffectEvent(dispatchEvent)
+
+  const triggerDash = useCallback(() => {
+    if (!playing) return
+    const dir =
+      Number(RIGHT_KEYS.some((k) => pressedRef.current.has(k))) -
+      Number(LEFT_KEYS.some((k) => pressedRef.current.has(k)))
+    const events = requestDash(run, dir || undefined)
+    for (const ev of events) dispatchEvent(ev)
+  }, [dispatchEvent, playing, run])
+
+  const triggerInspect = useCallback(() => {
+    if (!playing) return
+    const ev = discoverWonderNear(run, run.x, 175)
+    if (ev) dispatchEvent(ev)
+  }, [dispatchEvent, playing, run])
+
   const handleCanvasPointer = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>, isClick: boolean) => {
       if (!playing || !canvasRef.current) return
@@ -232,62 +319,30 @@ export function useScrollJourney(
 
       if (logicY >= waterlineY - 12) {
         const depth = (logicY - waterlineY) / Math.max(1, logicH - waterlineY)
-        spawnWaterRipple(run, wx, depth, 'touch')
+        const events = spawnWaterRipple(run, wx, depth, 'touch')
+        for (const ev of events) dispatchEvent(ev)
         if (isClick) {
           audio.playRipple()
           if (Math.random() < 0.45) startleEgrets(run, wx + 40, 2)
         }
       } else if (isClick) {
-        startleEgrets(run, wx, 2)
-        audio.playSwitch(4)
+        const wonderEv = discoverWonderNear(run, wx, 130)
+        if (wonderEv) {
+          dispatchEvent(wonderEv)
+        } else {
+          startleEgrets(run, wx, 2)
+          audio.playSwitch(4)
+        }
       }
     },
-    [audio, playing, run],
+    [audio, dispatchEvent, playing, run],
   )
-
-  const handleEvent = useEffectEvent((ev: JourneyEvent) => {
-    if (ev.type === 'glyph' && ev.index !== undefined) {
-      audio.playGlyph(ev.index, ev.multiplier ?? 1)
-      refresh()
-    } else if (ev.type === 'line_complete') {
-      audio.playStamp()
-      refresh()
-    } else if (ev.type === 'zone_enter') {
-      audio.playSwitch(ev.leg ?? 0)
-      refresh()
-    } else if (ev.type === 'mode_change') {
-      if (ev.mode === 'boat') {
-        audio.playOar(0.85)
-        showVerse('boat')
-      }
-      refresh()
-    } else if (ev.type === 'dodge') {
-      audio.playDodge(ev.multiplier ?? 1)
-      refresh()
-    } else if (ev.type === 'stumble') {
-      audio.playStumble(currentMode(run) === 'boat')
-      refresh()
-    } else if (ev.type === 'updraft') {
-      audio.playUpdraft()
-    } else if (ev.type === 'streak_milestone') {
-      showVerse('streak')
-      refresh()
-    } else if (ev.type === 'oar') {
-      audio.playOar(0.6)
-    } else if (ev.type === 'wind_start') {
-      audio.playWind()
-      showVerse('wind')
-    } else if (ev.type === 'contemplate') {
-      showVerse('contemplate')
-    } else if (ev.type === 'scroll_end') {
-      audio.playStamp()
-      refresh()
-    }
-  })
 
   const onKeyPress = useEffectEvent(press)
   const onToggleAuto = useEffectEvent(toggleAuto)
   const onCycleAtmosphere = useEffectEvent(cycleAtmosphere)
+  const onDash = useEffectEvent(triggerDash)
+  const onInspect = useEffectEvent(triggerInspect)
 
   useEffect(() => {
     const keys = pressedRef.current
@@ -301,10 +356,15 @@ export function useScrollJourney(
         e.preventDefault()
         if (!e.repeat) onKeyPress(e.code)
       } else if (!e.repeat) {
-        if (e.code === 'KeyR') onToggleAuto()
+        if (DASH_KEYS.includes(e.code)) {
+          e.preventDefault()
+          onDash()
+        } else if (e.code === 'KeyE') {
+          onInspect()
+        } else if (e.code === 'KeyR') onToggleAuto()
         else if (e.code === 'KeyT') setTheater((prev) => !prev)
         else if (e.code === 'KeyV') onCycleAtmosphere()
-        else if (e.code === 'Escape' || e.code === 'KeyJ') {
+        else if (e.code === 'Escape' || e.code === 'KeyP') {
           e.preventDefault()
           setPaused(true)
         }
@@ -346,6 +406,10 @@ export function useScrollJourney(
       metricsRef.current = renderScrollScene(ctx, run, sprites, w, h)
       if (barRef.current) {
         barRef.current.style.width = `${totalProgress(run) * 100}%`
+      }
+      if (dashBarRef.current) {
+        const ready = 1 - Math.min(1, run.dashCooldown / DASH_COOLDOWN)
+        dashBarRef.current.style.transform = `scaleX(${ready.toFixed(3)})`
       }
     }
 
@@ -407,6 +471,7 @@ export function useScrollJourney(
     run,
     canvasRef,
     barRef,
+    dashBarRef,
     loading,
     unfurling,
     paused,
@@ -419,6 +484,7 @@ export function useScrollJourney(
     showVerse,
     bindHold,
     toggleAuto,
+    triggerDash,
     handleCanvasPointer,
     refresh,
   }

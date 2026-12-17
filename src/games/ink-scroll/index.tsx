@@ -14,6 +14,7 @@ import {
   Eye,
   Feather,
   Footprints,
+  Lightning,
   MoonStars,
   Pause,
   Question,
@@ -29,6 +30,7 @@ import { readPlayerProgress, stageProgress } from '@/api/playerFiles'
 import type { GameComponentProps } from '@/games/manifest.ts'
 import {
   collectedCount,
+  computeMasterySeals,
   computeScore,
   confirmPoeticEye,
   currentMode,
@@ -142,15 +144,17 @@ function PaperDialog({
 function HowTo() {
   return (
     <div className="is-instructions">
-      <p>一气漫游整幅传世山水真迹，水陆无缝衔接，在一场连贯画境中拾齐全首四句唐诗宋词，并于卷末亲历「炼字推敲 · 词变景移」。</p>
       <p>
-        <b>漫游与跃避</b> A / D 或 ← / → 前行；<b>轻按空格 / W / ↑</b> 轻跃苔石与暗礁，<b>长按</b>借山岚气流御风凌空；<b>按住 S / ↓</b> 伏身穿过低垂松枝与横江飞岚，空中按下可疾落归岸。
+        一气漫游整幅传世山水真迹，水陆无缝衔接；六幅名画各具专属绝技，在一场连贯画境中踏云、辨字、切景、寻奇遇，并于卷末亲历「炼字推敲 · 词变景移」。
       </p>
       <p>
-        <b>全诗同屏与炼字</b> 顶部诗笺实时点亮全诗四句；若卷末仍有漏字，可于全诗笺补齐或直接折返画中亲拾，定稿后可自选闲章导出高清题画诗笺（PNG）。
+        <b>轻功与绝技</b> A / D 前行；<b>空格 / W</b> 轻跃与长按御风，踩莲叶、松枝与云阶可自动「凌波借力」二段跃；<b>S / ↓</b> 伏身避枝或在空中疾落点水；<b>Shift / J</b> 施展「清风疾掠」冲刺破岚、唤醒春柳或惊出水中倒影字。
       </p>
       <p>
-        <b>天时与赏画</b> 右上角随时切换「晴岚 / 烟雨 / 夜泊」（V），按 T 隐去界面静观，轻触水面可起墨涟漪、惊沙鸥。
+        <b>切景解谜与飞花辨字</b> 按 <b>V</b> 实时切换「晴岚 / 烟雨 / 夜泊」，显化对应诗字与雨雾云阶；途中遇「辨」字分岔时，选对真诗字可获高额清韵连击。
+      </p>
+      <p>
+        <b>画中奇遇与藏印</b> 见金色星芒时按 <b>E</b>、点击或驻足片刻可赏真迹彩蛋，集齐三枚雅印并导出专属题画诗笺（PNG）。按 <b>T</b> 赏画静观，<b>Esc / P</b> 暂停。
       </p>
     </div>
   )
@@ -474,6 +478,7 @@ function TravelStage({
     run,
     canvasRef,
     barRef,
+    dashBarRef,
     loading,
     unfurling,
     paused,
@@ -485,6 +490,7 @@ function TravelStage({
     activeVerse,
     bindHold,
     toggleAuto,
+    triggerDash,
     handleCanvasPointer,
     refresh,
   } = useScrollJourney(gameId, scroll, initialAtmosphere, playStyle, audio.engine)
@@ -659,17 +665,27 @@ function TravelStage({
             </aside>
           )}
 
+          {run.wonderToast && run.phase === 'walk' && (
+            <aside className="is-wonder-toast" aria-live="polite">
+              <span className="is-wonder-seal">画中奇遇</span>
+              <div>
+                <strong>{run.wonderToast.title}</strong>
+                <p>{run.wonderToast.lore}</p>
+              </div>
+            </aside>
+          )}
+
           {run.phase === 'walk' && run.leg === 0 && collectedCount(run) < 2 && (
             <div className="is-tip">
               <span>
                 {playStyle === 'challenge'
-                  ? 'A D 漫游 · 空格跃石御风 · S 伏身避枝疾落 · V 切天时 · T 赏画'
-                  : 'A D 漫游摇橹 · 空格御风 · 轻触水面泛涟漪 · V 切天时 · T 赏画'}
+                  ? `${scroll.mechanic.name} · ${scroll.mechanic.shortHint} · Shift 疾掠 · E 赏奇遇`
+                  : `${scroll.mechanic.name} · A D 漫游 · 空格踏云御风 · Shift 疾掠 · 轻触星芒赏奇遇`}
               </span>
               <span>
                 {playStyle === 'challenge'
-                  ? '左右前行 · 御风跃石 · 伏身避岚 · 轻触水面起涟漪'
-                  : '按住左右键前行 · 轻点跳跃长按御风 · 轻触水面可起涟漪'}
+                  ? `${scroll.mechanic.name} · 疾掠破岚 · 踏云辨字 · 切景解谜`
+                  : `${scroll.mechanic.name} · 踏云御风 · 点水起涟漪 · 赏奇遇`}
               </span>
             </div>
           )}
@@ -721,6 +737,25 @@ function TravelStage({
                   伏身
                 </button>
               )}
+              <button
+                type="button"
+                className="is-round is-dash"
+                onPointerDown={(e) => {
+                  e.preventDefault()
+                  triggerDash()
+                }}
+                onClick={(e) => {
+                  if (e.detail === 0) triggerDash()
+                }}
+                title="清风疾掠：冲刺破岚、唤醒春柳、惊字出水 (Shift / J)"
+                aria-label="清风疾掠"
+              >
+                <Lightning size={17} />
+                疾掠
+                <span className="is-dash-bar" aria-hidden="true">
+                  <span ref={dashBarRef} />
+                </span>
+              </button>
               <button
                 type="button"
                 className="is-round is-wind"
@@ -782,6 +817,17 @@ function TravelStage({
             </span>
           </div>
           <JournalSheet scroll={scroll} stampedCount={scroll.stops.length} seal={seal} />
+          <div className="is-mastery-seals" aria-label="本卷三印评定">
+            {computeMasterySeals(run).map((ms) => (
+              <div key={ms.id} className={`is-mastery-item ${ms.earned ? 'is-earned' : ''}`}>
+                <span className="is-mastery-stamp">{ms.name}</span>
+                <div>
+                  <strong>{ms.earned ? '已印' : '未竟'}</strong>
+                  <small>{ms.desc}</small>
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="is-seal-picker" role="group" aria-label="选择落款闲章">
             <span>落款闲章</span>
             <div>
@@ -789,7 +835,7 @@ function TravelStage({
                 <button
                   key={s}
                   type="button"
-                  className={seal === s ? 'is-active' : ''}
+                  className={`${seal === s ? 'is-active' : ''} ${s === scroll.mechanic.sealReward ? 'is-featured-seal' : ''}`}
                   aria-pressed={seal === s}
                   onClick={() => {
                     onSealChange(s)
@@ -802,9 +848,10 @@ function TravelStage({
             </div>
           </div>
           <p className="is-stamped">
-            全卷收录 · 亲拾 {collectedCount(run)} 字 · 炼字定稿 +80
+            全卷收录 · 亲拾 {collectedCount(run)}/{totalGlyphCount(run)} 字 · 奇遇{' '}
+            {run.wondersFound.filter(Boolean).length}/{scroll.wonders.length}
             {playStyle === 'challenge'
-              ? ` · 轻避 ${run.dodges} 处${run.stumbles === 0 ? ' · 无伤雅行 +100' : ''}`
+              ? ` · 轻避 ${run.dodges} 处 · 妙辨 ${run.forksCorrect} 字${run.stumbles === 0 ? ' · 无伤雅行 +100' : ''}`
               : ''}
             {' · '}
             {computeScore(run)} 分
@@ -1013,6 +1060,11 @@ export default function InkScrollGame({ gameId, userId }: GameComponentProps) {
               </small>
             </div>
 
+            <div className="is-mechanic-pill">
+              <b>{scroll.mechanic.name}</b>
+              <span>{scroll.mechanic.shortHint}</span>
+            </div>
+
             <div className="is-intro-actions">
               <button
                 type="button"
@@ -1057,7 +1109,7 @@ export default function InkScrollGame({ gameId, userId }: GameComponentProps) {
                 <span className="is-volume">{VOLUME_GLYPHS[i]}</span>
                 <span className="is-caption">
                   <small>
-                    {s.dynasty} · {s.artist} · {s.poemKind}
+                    {s.dynasty} · {s.artist} · {s.mechanic.name}
                   </small>
                   <strong>{s.painting}</strong>
                 </span>

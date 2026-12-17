@@ -6,8 +6,13 @@ import {
   currentMode,
   glyphWorldX,
   hazardWorldX,
+  isGlyphInPhase,
+  isPlatformSolid,
+  moonGuideWorldX,
+  platformWorldX,
   totalProgress,
   totalSpan,
+  wonderWorldX,
   worldX,
   type JourneyState,
 } from './engine.ts'
@@ -228,11 +233,27 @@ export function renderScrollScene(
   const mode = currentMode(run)
   drawSoftShoreline(ctx, run, worldLeftX, waterlineY, w, palette, isNight)
   drawWaterRipples(ctx, run, worldLeftX, waterlineY, h, isNight)
+  drawSignatureEffects(ctx, run, worldLeftX, waterlineY, w, h, time, isNight, sprites.lanternGlow)
 
-  // LAYER 4: Scenic milepost plaques, painterly hazards, living motifs, boat/scholar, ink trails & callouts
+  // LAYER 4: Scenic milepost plaques, upper-tier platforms, wonders, hazards, motifs, boat/scholar, ink trails & callouts
   const segCount = scroll.stops.length
   const firstVisSeg = clamp(Math.floor((worldLeftX - 160) / SEG_SPAN), 0, segCount - 1)
   const lastVisSeg = clamp(Math.floor((worldLeftX + w + 160) / SEG_SPAN), 0, segCount - 1)
+
+  drawScenicPlatforms(
+    ctx,
+    run,
+    firstVisSeg,
+    lastVisSeg,
+    worldLeftX,
+    waterlineY,
+    w,
+    time,
+    isNight,
+    sprites.mistPuff,
+  )
+
+  drawPaintingWonders(ctx, run, worldLeftX, waterlineY, w, time, isNight, sprites.lanternGlow)
 
   // Draw subtle scenic mileposts at zone starts (seg 1..3) and grand closing plaque at totalSpan
   for (let seg = Math.max(1, firstVisSeg); seg <= lastVisSeg; seg++) {
@@ -309,6 +330,9 @@ export function renderScrollScene(
     ctx.restore()
   }
 
+  // Calligraphic dash afterimages during 「清风疾掠」
+  drawDashGhosts(ctx, run, worldLeftX, waterlineY, isNight)
+
   ctx.save()
   ctx.translate(playerScreenX, actorY)
   drawTravellerOrBoat(ctx, run, mode === 'boat', atmosphere, sprites.lanternGlow)
@@ -334,6 +358,12 @@ export function renderScrollScene(
       waterlineY,
       sprites,
     )
+  }
+  if (run.dullTimer > 0) {
+    ctx.save()
+    ctx.fillStyle = `rgba(54, 52, 48, ${clamp(run.dullTimer / 1.35, 0, 1) * 0.24})`
+    ctx.fillRect(0, 0, w, h)
+    ctx.restore()
   }
   drawScrollVignette(ctx, w, h, isNight)
 
@@ -1071,15 +1101,26 @@ function drawWaterRipples(
     const ease = 1 - (1 - t) ** 2
     const rx = 8 + ease * rip.radius
     const ry = rx * 0.25
-    const alpha = (1 - t) * (rip.kind === 'touch' ? 0.62 : rip.kind === 'splash' ? 0.58 : 0.42)
-    ctx.strokeStyle = isNight
-      ? `rgba(218, 232, 245, ${alpha})`
-      : `rgba(255, 247, 228, ${alpha})`
-    ctx.lineWidth = rip.kind === 'touch' || rip.kind === 'splash' ? 1.65 : 1.2
+    const alpha =
+      (1 - t) *
+      (rip.kind === 'touch'
+        ? 0.62
+        : rip.kind === 'breeze'
+          ? 0.7
+          : rip.kind === 'splash'
+            ? 0.58
+            : 0.42)
+    ctx.strokeStyle =
+      rip.kind === 'breeze'
+        ? `rgba(116, 198, 134, ${alpha})`
+        : isNight
+          ? `rgba(218, 232, 245, ${alpha})`
+          : `rgba(255, 247, 228, ${alpha})`
+    ctx.lineWidth = rip.kind === 'touch' || rip.kind === 'splash' || rip.kind === 'breeze' ? 1.75 : 1.2
     ctx.beginPath()
     ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2)
     ctx.stroke()
-    if ((rip.kind === 'touch' || rip.kind === 'splash') && t > 0.16) {
+    if ((rip.kind === 'touch' || rip.kind === 'splash' || rip.kind === 'breeze') && t > 0.16) {
       ctx.beginPath()
       ctx.ellipse(sx, sy, rx * 0.62, ry * 0.62, 0, 0, Math.PI * 2)
       ctx.stroke()
@@ -1163,7 +1204,7 @@ function drawScenicBeacon(
   ctx.restore()
 }
 
-/** Living scenic poetic motifs (触景生诗) rendered seamlessly across all visible segments */
+/** Living scenic poetic motifs (触景生诗) + weather-phased glyphs + water-reflection glyphs + poetic forks */
 function drawPoeticMotifs(
   ctx: CanvasRenderingContext2D,
   run: JourneyState,
@@ -1177,25 +1218,138 @@ function drawPoeticMotifs(
   inkGlow: HTMLCanvasElement,
   lanternGlow: HTMLCanvasElement,
 ) {
+  const phaseLabels: Record<AtmosphereId, string> = {
+    clear: '按V切晴岚',
+    rain: '按V切烟雨',
+    night: '按V切夜泊',
+  }
+
   for (let seg = firstVisSeg; seg <= lastVisSeg; seg++) {
     const stop = run.scroll.stops[seg]
     const times = run.pickups[seg]
     const chars = Array.from(stop.line)
+    const forks = stop.forks ?? []
 
     for (let i = 0; i < chars.length; i++) {
       const gx = glyphWorldX(seg, i, chars.length)
       const sx = gx - worldLeftX
-      if (sx < -90 || sx > w + 90) continue
+      if (sx < -100 || sx > w + 100) continue
 
       const baseFloor = waterlineY - contourAtWorld(run.scroll, gx, time)
       const lift = stop.lifts[i]
       const bob = Math.sin(time * 2.1 + seg * 2.7 + i * 1.15) * 5.5
-      const sy = baseFloor - lift - 56 + bob
+      const targetY = baseFloor - lift - 56 + bob
       const pickedAt = times[i]
+      const surfaced = run.glyphSurfaced[seg][i]
+      const surfaceAge = run.glyphSurfaceAge[seg][i]
+      const reqPhase = stop.glyphPhases?.[i]
+      const inPhase = isGlyphInPhase(run, seg, i)
+      const forkIdx = forks.findIndex((f) => f.glyphIndex === i)
+      const fork = forkIdx >= 0 ? forks[forkIdx] : null
+      const showFork =
+        run.playStyle === 'challenge' && fork && run.forkState[seg][forkIdx] === 'pending' && pickedAt < 0
+
+      // Sunken water-reflection glyph (《潇湘图》点水寻影 / 《富春山居图》提灯逐月)
+      if (!surfaced && pickedAt < 0) {
+        const mirrorY = waterlineY + 36 + Math.sin(time * 2.6 + i) * 3
+        ctx.save()
+        // Rippling rings on water surface right above the sunken glyph
+        const pulse = (time * 0.8 + i * 0.37) % 1
+        ctx.strokeStyle = isNight
+          ? `rgba(245, 224, 168, ${(1 - pulse) * 0.65})`
+          : `rgba(255, 248, 225, ${(1 - pulse) * 0.72})`
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.ellipse(sx, mirrorY, 16 + pulse * 26, 6 + pulse * 8, 0, 0, Math.PI * 2)
+        ctx.stroke()
+
+        // Shimmering reflected ink medallion beneath the water
+        ctx.globalAlpha = isNight ? 0.74 : 0.62
+        ctx.fillStyle = isNight ? 'rgba(230, 220, 192, 0.25)' : 'rgba(252, 246, 228, 0.42)'
+        ctx.beginPath()
+        ctx.ellipse(sx, mirrorY, 20, 14, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.strokeStyle = isNight ? 'rgba(245, 220, 155, 0.7)' : 'rgba(130, 96, 54, 0.6)'
+        ctx.setLineDash([4, 3])
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        ctx.save()
+        ctx.translate(sx, mirrorY)
+        ctx.scale(1, -0.78)
+        ctx.fillStyle = isNight ? '#f6e4b2' : '#2a241d'
+        ctx.font = '20px "Scroll Brush", "STKaiti", serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(chars[i], 0, 0)
+        ctx.restore()
+
+        // Helpful subtle cue pill right above waterline
+        const cueText = run.scroll.mechanic.id === 'moon_lantern' ? '逐月' : '点水'
+        ctx.globalAlpha = 0.86
+        ctx.fillStyle = isNight ? 'rgba(18, 30, 42, 0.8)' : 'rgba(250, 241, 218, 0.88)'
+        ctx.beginPath()
+        ctx.roundRect(sx - 20, waterlineY - 12, 40, 18, 9)
+        ctx.fill()
+        ctx.fillStyle = isNight ? '#f2cf84' : '#8c3222'
+        ctx.font = '11px "PingFang SC", sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(cueText, sx, waterlineY - 3)
+        ctx.restore()
+        continue
+      }
+
+      const riseEase = surfaceAge < 1 ? 1 - (1 - surfaceAge) ** 3 : 1
+      const sy = surfaceAge < 1 ? waterlineY + 34 + (targetY - (waterlineY + 34)) * riseEase : targetY
 
       if (pickedAt < 0) {
+        // Draw poetic fork bridge & decoy draft twin first
+        if (showFork && fork) {
+          const decoyY = baseFloor - fork.decoyLift - 56 - bob * 0.7
+          ctx.save()
+          ctx.strokeStyle = isNight ? 'rgba(240, 212, 148, 0.48)' : 'rgba(166, 78, 42, 0.42)'
+          ctx.lineWidth = 1.4
+          ctx.setLineDash([4, 4])
+          ctx.beginPath()
+          ctx.moveTo(sx, Math.min(sy, decoyY) + 23)
+          ctx.lineTo(sx, Math.max(sy, decoyY) - 23)
+          ctx.stroke()
+          ctx.setLineDash([])
+
+          // Midpoint 「辨」 badge
+          const midY = (sy + decoyY) * 0.5
+          ctx.fillStyle = isNight ? 'rgba(22, 34, 46, 0.88)' : 'rgba(166, 52, 36, 0.88)'
+          ctx.beginPath()
+          ctx.arc(sx, midY, 10, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.fillStyle = '#fff5e0'
+          ctx.font = '11px "Songti SC", serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText('辨', sx, midY + 0.5)
+
+          // Decoy draft medallion (same calm Xuan-paper style so player judges by poem!)
+          ctx.globalAlpha = isNight ? 0.72 : 0.62
+          ctx.drawImage(inkGlow, sx - 38, decoyY - 38, 76, 76)
+          ctx.globalAlpha = 0.92
+          ctx.fillStyle = isNight ? 'rgba(246, 232, 198, 0.92)' : 'rgba(253, 245, 226, 0.9)'
+          ctx.beginPath()
+          ctx.arc(sx, decoyY, 20.5, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.strokeStyle = 'rgba(130, 96, 54, 0.72)'
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          ctx.arc(sx, decoyY, 21, -0.4, Math.PI * 1.72)
+          ctx.stroke()
+          ctx.fillStyle = '#24201b'
+          ctx.font = '22px "Scroll Brush", "STKaiti", "KaiTi", serif'
+          ctx.fillText(fork.decoyChar, sx, decoyY + 1.5)
+          ctx.restore()
+        }
+
         ctx.save()
-        if (lift > 20) {
+        if (lift > 20 && !showFork) {
           const lineGrad = ctx.createLinearGradient(sx, sy + 24, sx, baseFloor - 4)
           lineGrad.addColorStop(
             0,
@@ -1212,29 +1366,77 @@ function drawPoeticMotifs(
           ctx.setLineDash([])
         }
 
-        drawMotifOrnament(ctx, sx, sy, stop.motif, lift >= 140, time + seg + i, isNight, lanternGlow)
+        if (inPhase) {
+          if (!showFork) {
+            drawMotifOrnament(
+              ctx,
+              sx,
+              sy,
+              stop.motif,
+              lift >= 140,
+              time + seg + i,
+              isNight,
+              lanternGlow,
+            )
+          }
 
-        const haloSize = lift >= 140 ? 94 : 80
-        ctx.globalAlpha = isNight ? 0.78 : 0.68
-        ctx.drawImage(inkGlow, sx - haloSize * 0.5, sy - haloSize * 0.5, haloSize, haloSize)
+          const haloSize = lift >= 140 ? 94 : 80
+          ctx.globalAlpha = isNight ? 0.78 : 0.68
+          ctx.drawImage(inkGlow, sx - haloSize * 0.5, sy - haloSize * 0.5, haloSize, haloSize)
 
-        ctx.globalAlpha = 0.94
-        ctx.fillStyle = isNight ? 'rgba(246, 232, 198, 0.94)' : 'rgba(253, 245, 226, 0.92)'
-        ctx.beginPath()
-        ctx.arc(sx, sy, 21, 0, Math.PI * 2)
-        ctx.fill()
+          ctx.globalAlpha = 0.94
+          ctx.fillStyle = isNight ? 'rgba(246, 232, 198, 0.94)' : 'rgba(253, 245, 226, 0.92)'
+          ctx.beginPath()
+          ctx.arc(sx, sy, 21, 0, Math.PI * 2)
+          ctx.fill()
 
-        ctx.strokeStyle = lift >= 140 ? '#b23e27' : 'rgba(130, 96, 54, 0.72)'
-        ctx.lineWidth = 1.6
-        ctx.beginPath()
-        ctx.arc(sx, sy, 21.5, -0.4, Math.PI * 1.72)
-        ctx.stroke()
+          ctx.strokeStyle =
+            reqPhase === 'rain'
+              ? '#2e7d74'
+              : reqPhase === 'clear'
+                ? '#c98828'
+                : lift >= 140
+                  ? '#b23e27'
+                  : 'rgba(130, 96, 54, 0.72)'
+          ctx.lineWidth = reqPhase ? 2.1 : 1.6
+          ctx.beginPath()
+          ctx.arc(sx, sy, 21.5, -0.4, Math.PI * 1.72)
+          ctx.stroke()
 
-        ctx.fillStyle = '#24201b'
-        ctx.font = '23px "Scroll Brush", "STKaiti", "KaiTi", serif'
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillText(chars[i], sx, sy + 1.5)
+          ctx.fillStyle = '#24201b'
+          ctx.font = '23px "Scroll Brush", "STKaiti", "KaiTi", serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(chars[i], sx, sy + 1.5)
+        } else if (reqPhase) {
+          // Out-of-phase ethereal ghost glyph with clear 「按V切晴岚/烟雨」 cue!
+          ctx.globalAlpha = 0.45
+          ctx.fillStyle = reqPhase === 'rain' ? 'rgba(182, 214, 210, 0.42)' : 'rgba(252, 232, 180, 0.42)'
+          ctx.beginPath()
+          ctx.arc(sx, sy, 21, 0, Math.PI * 2)
+          ctx.fill()
+          ctx.strokeStyle = reqPhase === 'rain' ? '#2c766e' : '#b8761c'
+          ctx.lineWidth = 1.6
+          ctx.setLineDash([4, 4])
+          ctx.stroke()
+          ctx.setLineDash([])
+
+          ctx.globalAlpha = 0.62
+          ctx.fillStyle = isNight ? '#f0e2c2' : '#3a342c'
+          ctx.font = '21px "Scroll Brush", "STKaiti", serif'
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText(chars[i], sx, sy + 1)
+
+          ctx.globalAlpha = 0.92
+          ctx.fillStyle = reqPhase === 'rain' ? 'rgba(26, 78, 74, 0.9)' : 'rgba(150, 88, 22, 0.9)'
+          ctx.beginPath()
+          ctx.roundRect(sx - 34, sy - 38, 68, 18, 9)
+          ctx.fill()
+          ctx.fillStyle = '#fff6e4'
+          ctx.font = '10.5px "PingFang SC", sans-serif'
+          ctx.fillText(phaseLabels[reqPhase], sx, sy - 29)
+        }
         ctx.restore()
       } else {
         const age = time - pickedAt
@@ -1269,6 +1471,363 @@ function drawPoeticMotifs(
       }
     }
   }
+}
+
+/** Upper-tier scenic stepping platforms (高远路线：云阶 / 苍松枝 / 亭桥 / 凌波莲叶 / 春风柳枝). */
+function drawScenicPlatforms(
+  ctx: CanvasRenderingContext2D,
+  run: JourneyState,
+  firstVisSeg: number,
+  lastVisSeg: number,
+  worldLeftX: number,
+  waterlineY: number,
+  w: number,
+  time: number,
+  isNight: boolean,
+  mistPuff: HTMLCanvasElement,
+) {
+  for (let seg = firstVisSeg; seg <= lastVisSeg; seg++) {
+    const plats = run.scroll.stops[seg].platforms ?? []
+    for (let pi = 0; pi < plats.length; pi++) {
+      const p = plats[pi]
+      const px = platformWorldX(seg, p)
+      const sx = px - worldLeftX
+      if (sx < -p.width - 40 || sx > w + p.width + 40) continue
+
+      const solid = isPlatformSolid(run, seg, pi)
+      const baseFloor = waterlineY - contourAtWorld(run.scroll, px, time)
+      const bob = p.bouncy ? Math.sin(time * 2.8 + seg + pi * 1.7) * 2.5 : 0
+      const py = baseFloor - p.altitude + bob
+      const halfW = p.width * 0.5
+
+      ctx.save()
+      ctx.globalAlpha = solid ? 0.94 : 0.36
+
+      if (p.kind === 'cloud') {
+        if (solid) {
+          ctx.drawImage(mistPuff, sx - halfW - 18, py - 24, p.width + 36, 48)
+        }
+        ctx.fillStyle = isNight ? 'rgba(205, 224, 236, 0.65)' : 'rgba(252, 246, 232, 0.86)'
+        ctx.strokeStyle = isNight ? 'rgba(235, 220, 180, 0.55)' : 'rgba(120, 102, 74, 0.45)'
+        ctx.lineWidth = 1.4
+        if (!solid) ctx.setLineDash([5, 5])
+        ctx.beginPath()
+        ctx.moveTo(sx - halfW + 10, py + 6)
+        ctx.quadraticCurveTo(sx - halfW, py - 10, sx - halfW * 0.4, py - 8)
+        ctx.quadraticCurveTo(sx, py - 18, sx + halfW * 0.42, py - 8)
+        ctx.quadraticCurveTo(sx + halfW, py - 10, sx + halfW - 10, py + 6)
+        ctx.closePath()
+        ctx.fill()
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        if (!solid && p.phase === 'rain') {
+          ctx.globalAlpha = 0.78
+          ctx.fillStyle = '#2c766e'
+          ctx.font = '10.5px "PingFang SC", sans-serif'
+          ctx.textAlign = 'center'
+          ctx.fillText('烟雨显云阶', sx, py - 18)
+        }
+      } else if (p.kind === 'lotus') {
+        // Broad floating lotus leaf / jade wave crest
+        ctx.fillStyle = isNight ? '#285249' : '#4a7b5c'
+        ctx.strokeStyle = isNight ? '#82bda8' : '#264432'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.ellipse(sx, py + 2, halfW * 0.82, 10, 0, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.stroke()
+        // Delicate leaf veins + lotus bud
+        ctx.strokeStyle = 'rgba(240, 246, 220, 0.42)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.moveTo(sx - halfW * 0.55, py + 2)
+        ctx.lineTo(sx + halfW * 0.55, py + 2)
+        ctx.stroke()
+        ctx.fillStyle = '#dc7568'
+        ctx.beginPath()
+        ctx.ellipse(sx + halfW * 0.45, py - 6, 5, 8, 0.25, 0, Math.PI * 2)
+        ctx.fill()
+      } else if (p.kind === 'pavilion') {
+        // Song-dynasty timber bridge terrace with vermilion balustrade
+        ctx.fillStyle = isNight ? '#44362a' : '#7b5a3c'
+        ctx.strokeStyle = isNight ? '#211912' : '#3a291b'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.roundRect(sx - halfW, py - 4, p.width, 10, 3)
+        ctx.fill()
+        ctx.stroke()
+        ctx.strokeStyle = isNight ? 'rgba(196, 92, 68, 0.7)' : 'rgba(166, 52, 36, 0.72)'
+        ctx.lineWidth = 1.4
+        ctx.beginPath()
+        ctx.moveTo(sx - halfW + 8, py - 12)
+        ctx.lineTo(sx + halfW - 8, py - 12)
+        for (let k = -2; k <= 2; k++) {
+          const postX = sx + k * (p.width * 0.2)
+          ctx.moveTo(postX, py - 13)
+          ctx.lineTo(postX, py - 4)
+        }
+        ctx.stroke()
+      } else if (p.kind === 'willow') {
+        // Dormant dry willow twig -> blooms lush emerald green on 「春风染绿」 dash!
+        ctx.strokeStyle = solid
+          ? isNight
+            ? '#64b878'
+            : '#3d7c4c'
+          : isNight
+            ? 'rgba(154, 146, 128, 0.75)'
+            : 'rgba(116, 102, 78, 0.72)'
+        ctx.lineWidth = solid ? 4.2 : 2.6
+        ctx.lineCap = 'round'
+        if (!solid) ctx.setLineDash([6, 4])
+        ctx.beginPath()
+        ctx.moveTo(sx - halfW, py + 4)
+        ctx.quadraticCurveTo(sx, py - 5, sx + halfW, py + 3)
+        ctx.stroke()
+        ctx.setLineDash([])
+
+        if (solid) {
+          ctx.strokeStyle = isNight ? 'rgba(130, 216, 144, 0.72)' : 'rgba(84, 152, 86, 0.78)'
+          ctx.lineWidth = 1.5
+          for (let k = -3; k <= 3; k++) {
+            const lx = sx + k * (p.width * 0.13)
+            const sway = Math.sin(time * 2.5 + k) * 4
+            ctx.beginPath()
+            ctx.moveTo(lx, py)
+            ctx.quadraticCurveTo(lx + sway * 0.5, py + 12, lx + sway, py + 22)
+            ctx.stroke()
+          }
+        } else {
+          ctx.globalAlpha = 0.82
+          ctx.fillStyle = '#3d6e47'
+          ctx.font = '10.5px "PingFang SC", sans-serif'
+          ctx.textAlign = 'center'
+          ctx.fillText('Shift春风染绿', sx, py - 12)
+        }
+      } else {
+        // 'bough': gnarled ink pine limb with needle pads
+        ctx.strokeStyle = isNight ? '#3d3328' : '#4a3a2a'
+        ctx.lineWidth = 5
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(sx - halfW, py + 4)
+        ctx.quadraticCurveTo(sx, py - 4, sx + halfW, py + 2)
+        ctx.stroke()
+        ctx.fillStyle = isNight ? '#24453d' : '#355c47'
+        for (let k = -2; k <= 2; k++) {
+          ctx.beginPath()
+          ctx.ellipse(sx + k * (p.width * 0.18), py - 4, 16, 6, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
+      }
+
+      // Subtle upward chevron sheen on bouncy spring platforms
+      if (solid && p.bouncy) {
+        ctx.globalAlpha = 0.65
+        ctx.strokeStyle = isNight ? '#f6d98a' : '#fff7e0'
+        ctx.lineWidth = 1.35
+        const cy = py - 8 + Math.sin(time * 4 + pi) * 2
+        ctx.beginPath()
+        ctx.moveTo(sx - 6, cy + 3)
+        ctx.lineTo(sx, cy - 2)
+        ctx.lineTo(sx + 6, cy + 3)
+        ctx.stroke()
+      }
+
+      ctx.restore()
+    }
+  }
+}
+
+/** Per-scroll signature visual effects (激流 / 水中明月 / 春风波纹). */
+function drawSignatureEffects(
+  ctx: CanvasRenderingContext2D,
+  run: JourneyState,
+  worldLeftX: number,
+  waterlineY: number,
+  w: number,
+  h: number,
+  time: number,
+  isNight: boolean,
+  lanternGlow: HTMLCanvasElement,
+) {
+  const mech = run.scroll.mechanic.id
+
+  if (mech === 'current_surge' && run.leg >= 2) {
+    // Flowing cyan-gold Yangtze river rapids streamlines
+    ctx.save()
+    ctx.strokeStyle = isNight ? 'rgba(136, 206, 204, 0.34)' : 'rgba(92, 168, 148, 0.36)'
+    ctx.lineWidth = 2
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const rx = (((seed(i * 41) * (w + 220) - time * 260) % (w + 220)) + (w + 220)) % (w + 220) - 110
+      const ry = waterlineY + 14 + (i % 5) * ((h - waterlineY - 36) / 5)
+      ctx.moveTo(rx, ry)
+      ctx.quadraticCurveTo(rx + 36, ry - 4, rx + 72, ry)
+    }
+    ctx.stroke()
+    ctx.restore()
+  } else if (mech === 'moon_lantern') {
+    // Gliding luminous river moon reflection illuminating sunken glyphs
+    const moonSX = moonGuideWorldX(run) - worldLeftX
+    const moonY = waterlineY + 38
+    ctx.save()
+    ctx.globalAlpha = isNight ? 0.85 : 0.42
+    ctx.drawImage(lanternGlow, moonSX - 74, moonY - 46, 148, 92)
+    ctx.fillStyle = isNight ? 'rgba(255, 246, 212, 0.88)' : 'rgba(255, 250, 232, 0.56)'
+    ctx.beginPath()
+    ctx.ellipse(moonSX, moonY, 22, 8, 0, 0, Math.PI * 2)
+    ctx.fill()
+    // Soft vertical moonbeam reflection shimmer
+    const beam = ctx.createLinearGradient(moonSX, waterlineY - 120, moonSX, moonY + 16)
+    beam.addColorStop(0, 'rgba(255, 244, 206, 0)')
+    beam.addColorStop(1, isNight ? 'rgba(255, 238, 186, 0.22)' : 'rgba(255, 242, 206, 0.1)')
+    ctx.fillStyle = beam
+    ctx.fillRect(moonSX - 34, waterlineY - 120, 68, 136)
+    ctx.restore()
+  }
+
+  if (run.breezeWaveTimer > 0) {
+    const t = 1 - run.breezeWaveTimer / 0.78
+    const ease = 1 - (1 - t) ** 3
+    const originX = run.x - worldLeftX
+    const originY = waterlineY - run.altitude - 36
+    ctx.save()
+    ctx.globalAlpha = (1 - t) * 0.72
+    ctx.strokeStyle = '#5eb676'
+    ctx.lineWidth = 3.2 * (1 - t * 0.5)
+    ctx.beginPath()
+    ctx.arc(originX, originY, 30 + ease * 260, -0.7, 0.7)
+    ctx.stroke()
+    ctx.strokeStyle = '#a4dfb0'
+    ctx.lineWidth = 1.6
+    ctx.beginPath()
+    ctx.arc(originX, originY, 18 + ease * 210, -0.55, 0.55)
+    ctx.stroke()
+    ctx.restore()
+  }
+}
+
+/** Hidden real-painting wonder starlights (画中奇遇). */
+function drawPaintingWonders(
+  ctx: CanvasRenderingContext2D,
+  run: JourneyState,
+  worldLeftX: number,
+  waterlineY: number,
+  w: number,
+  time: number,
+  isNight: boolean,
+  lanternGlow: HTMLCanvasElement,
+) {
+  run.scroll.wonders.forEach((wonder, wi) => {
+    const wx = wonderWorldX(wonder.leg, wonder.t)
+    const sx = wx - worldLeftX
+    if (sx < -90 || sx > w + 90) return
+    const baseFloor = waterlineY - contourAtWorld(run.scroll, wx, time)
+    const sy = baseFloor - wonder.altitude - 42 + Math.sin(time * 2.2 + wi * 2) * 4
+    const found = run.wondersFound[wi]
+
+    ctx.save()
+    if (!found) {
+      const pulse = 0.8 + 0.2 * Math.sin(time * 3.4 + wi)
+      ctx.globalAlpha = 0.65 * pulse
+      ctx.drawImage(lanternGlow, sx - 42, sy - 42, 84, 84)
+
+      // 4-point golden ink starlight
+      ctx.globalAlpha = 0.94
+      ctx.fillStyle = isNight ? '#ffe9a8' : '#b84224'
+      ctx.beginPath()
+      const rOuter = 11 * pulse
+      const rInner = 3.6
+      for (let k = 0; k < 8; k++) {
+        const ang = (k * Math.PI) / 4 + time * 0.45
+        const r = k % 2 === 0 ? rOuter : rInner
+        const px = sx + Math.cos(ang) * r
+        const py = sy + Math.sin(ang) * r
+        if (k === 0) ctx.moveTo(px, py)
+        else ctx.lineTo(px, py)
+      }
+      ctx.closePath()
+      ctx.fill()
+
+      if (Math.abs(run.x - wx) < 250) {
+        ctx.fillStyle = isNight ? 'rgba(18, 30, 42, 0.84)' : 'rgba(250, 240, 216, 0.9)'
+        ctx.strokeStyle = 'rgba(166, 52, 36, 0.45)'
+        ctx.lineWidth = 1
+        ctx.beginPath()
+        ctx.roundRect(sx - 44, sy - 34, 88, 20, 10)
+        ctx.fill()
+        ctx.stroke()
+        ctx.fillStyle = isNight ? '#f6e0a4' : '#7b2c1d'
+        ctx.font = '10.5px "PingFang SC", sans-serif'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(`奇遇 · ${wonder.title}`, sx, sy - 24)
+      }
+    } else {
+      // Discovered miniature vermilion seal mark
+      ctx.globalAlpha = 0.72
+      ctx.fillStyle = '#a83422'
+      ctx.beginPath()
+      ctx.roundRect(sx - 10, sy - 10, 20, 20, 3)
+      ctx.fill()
+      ctx.fillStyle = '#fff5e0'
+      ctx.font = '11px "Scroll Brush", serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.fillText('赏', sx, sy + 0.5)
+    }
+    ctx.restore()
+  })
+}
+
+/** Calligraphic afterimages & tapered ink speedlines during 「清风疾掠」 dash. */
+function drawDashGhosts(
+  ctx: CanvasRenderingContext2D,
+  run: JourneyState,
+  worldLeftX: number,
+  waterlineY: number,
+  isNight: boolean,
+) {
+  if (run.dashGhosts.length === 0) return
+  ctx.save()
+  const isSpring = run.scroll.mechanic.id === 'spring_breeze'
+  for (const ghost of run.dashGhosts) {
+    const t = clamp(ghost.age / ghost.maxAge, 0, 1)
+    const sx = ghost.worldX - worldLeftX
+    const gy =
+      waterlineY -
+      contourAtWorld(run.scroll, ghost.worldX, run.time) +
+      (ghost.mode === 'boat' ? 24 : 2) -
+      ghost.altitude
+    const alpha = (1 - t) * 0.46
+    ctx.fillStyle = isSpring
+      ? `rgba(88, 174, 114, ${alpha})`
+      : isNight
+        ? `rgba(182, 224, 232, ${alpha})`
+        : `rgba(42, 66, 60, ${alpha})`
+    ctx.beginPath()
+    if (ghost.mode === 'boat') {
+      ctx.ellipse(sx, gy - 12, 36 * (1 - t * 0.2), 11, 0, 0, Math.PI * 2)
+    } else {
+      ctx.ellipse(sx, gy - 36, 15 * (1 - t * 0.15), 28, 0.16 * ghost.facing, 0, Math.PI * 2)
+    }
+    ctx.fill()
+
+    // Tapered ink wind streaks
+    ctx.strokeStyle = isSpring
+      ? `rgba(146, 218, 162, ${alpha * 1.1})`
+      : `rgba(248, 240, 218, ${alpha * 1.1})`
+    ctx.lineWidth = 1.6 * (1 - t)
+    ctx.beginPath()
+    ctx.moveTo(sx, gy - 32)
+    ctx.lineTo(sx - ghost.facing * (34 + t * 24), gy - 30)
+    ctx.moveTo(sx, gy - 18)
+    ctx.lineTo(sx - ghost.facing * (26 + t * 18), gy - 16)
+    ctx.stroke()
+  }
+  ctx.restore()
 }
 
 function drawMotifOrnament(

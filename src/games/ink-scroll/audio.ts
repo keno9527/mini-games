@@ -165,6 +165,32 @@ export class ScrollAudio {
     this.pluck(base * 1.25, 0.045, 0.72, 0.12)
   }
 
+  /** Swift ink-wind burst for 「清风疾掠」 dash */
+  playDash(): void {
+    this.pluck(440.0, 0, 0.55, 0.15)
+    this.pluck(659.25, 0.04, 0.75, 0.16)
+    this.pluck(880.0, 0.085, 0.9, 0.12)
+  }
+
+  /** Buoyant spring-hop tone for 「凌波借力」 platform bounce */
+  playBounce(): void {
+    this.pluck(587.33, 0, 0.5, 0.14)
+    this.pluck(739.99, 0.05, 0.7, 0.13)
+  }
+
+  /** Soft pensive tone when brushing a decoy draft character in 「飞花辨字」 */
+  playForkWrong(): void {
+    this.pluck(369.99, 0, 0.7, 0.15)
+    this.pluck(293.66, 0.09, 0.95, 0.14)
+  }
+
+  /** Warm jade chime triad on discovering a real-painting 「画中奇遇」 */
+  playWonder(): void {
+    this.pluck(440.0, 0, 1.3, 0.16)
+    this.pluck(587.33, 0.09, 1.5, 0.16)
+    this.pluck(880.0, 0.18, 1.8, 0.17)
+  }
+
   /** Soft wooden/water knock on stumbling into an obstacle (tactile yet never harsh) */
   playStumble(isWater: boolean): void {
     const ctx = this.ensure()

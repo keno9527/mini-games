@@ -4,20 +4,26 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { getGameComponent, getGameManifest, registeredGameCatalog } from '../src/games/registry.ts'
-import { MASTER_SCROLLS } from '../src/games/ink-scroll/scrolls.ts'
+import { LEISURE_SEALS, MASTER_SCROLLS } from '../src/games/ink-scroll/scrolls.ts'
 import {
   SEG_SPAN,
   advanceJourney,
   collectedCount,
+  computeMasterySeals,
   computeScore,
   confirmPoeticEye,
   contourY,
+  discoverWonderNear,
   glyphWorldX,
   hazardWorldX,
+  isGlyphInPhase,
   isGlyphRevealed,
+  isPlatformSolid,
   missingGlyphs,
+  platformWorldX,
   previewPoeticEye,
   repairChoices,
+  requestDash,
   requestLeap,
   retraceToMissed,
   spawnWaterRipple,
@@ -27,6 +33,7 @@ import {
   submitRepairChar,
   totalGlyphCount,
   totalSpan,
+  wonderWorldX,
   type JourneyState,
 } from '../src/games/ink-scroll/engine.ts'
 
@@ -54,22 +61,24 @@ test('ink-scroll is registered as an embedded plaza game with challenge and sere
   assert.ok(getGameComponent('ink-scroll'))
 })
 
-test('all six public-domain masterwork scrolls have valid routes, assets, poetic eyes, and non-overlapping hazards', () => {
+test('all six public-domain masterwork scrolls have valid routes, unique mechanics, forks, wonders, and assets', () => {
   assert.equal(MASTER_SCROLLS.length, 6)
   assert.deepEqual(
     MASTER_SCROLLS.map((s) => s.id),
     ['qianli', 'xiaoxiang', 'xishan', 'xihu', 'fuchun', 'jinjiao'],
   )
+  assert.equal(new Set(MASTER_SCROLLS.map((s) => s.mechanic.id)).size, 6)
 
   for (const scroll of MASTER_SCROLLS) {
     assert.equal(scroll.stops.length, 4)
     assert.equal(totalSpan(scroll), 4 * SEG_SPAN)
+    assert.equal(scroll.wonders.length, 2)
+    assert.ok((LEISURE_SEALS as readonly string[]).includes(scroll.mechanic.sealReward))
     assert.ok(existsSync(resolve('public/ink-scroll', scroll.cover)), `missing cover ${scroll.cover}`)
     for (const tile of scroll.tiles) {
       assert.ok(existsSync(resolve('public/ink-scroll', tile)), `missing tile ${tile}`)
     }
 
-    // Validate Poetic-Eye Alchemy config (exactly 3 distinct choices, 1 original matching eyeIndex)
     const { poeticEye } = scroll
     assert.equal(poeticEye.choices.length, 3)
     const origChoices = poeticEye.choices.filter((c) => c.isOriginal)
@@ -91,6 +100,16 @@ test('all six public-domain masterwork scrolls have valid routes, assets, poetic
           )
         }
       }
+      for (const fork of stop.forks ?? []) {
+        assert.notEqual(fork.decoyChar, stop.line[fork.glyphIndex])
+        assert.ok(
+          Math.abs(stop.lifts[fork.glyphIndex] - fork.decoyLift) >= 120,
+          `${scroll.id}/${stop.name}: fork vertical gap too small`,
+        )
+      }
+      for (const idx of stop.sunkenGlyphs ?? []) {
+        assert.ok(idx >= 0 && idx < stop.line.length)
+      }
     })
   }
 })
@@ -101,7 +120,7 @@ test('boat segments have gentler water-glide deceleration than crisp shore walki
   const shoreBeforeStop = shoreRun.speed
   step(shoreRun, 0, 0.25)
 
-  const boatRun = startJourney(MASTER_SCROLLS[4], undefined, 'serene') // fuchun starts in boat
+  const boatRun = startJourney(MASTER_SCROLLS[4], undefined, 'serene')
   step(boatRun, 1, 0.8)
   const boatBeforeStop = boatRun.speed
   step(boatRun, 0, 0.25)
@@ -113,7 +132,7 @@ test('boat segments have gentler water-glide deceleration than crisp shore walki
 })
 
 test('continuous single-scene traversal crosses all 4 zones and shore↔boat transitions uninterrupted', () => {
-  const scroll = MASTER_SCROLLS[0] // qianli: shore -> shore -> boat -> boat
+  const scroll = MASTER_SCROLLS[0]
   const run = startJourney(scroll, 'clear', 'serene')
   run.auto = true
 
@@ -129,7 +148,7 @@ test('continuous single-scene traversal crosses all 4 zones and shore↔boat tra
   assert.ok(events.some((e) => e.type === 'scroll_end'))
 })
 
-test('jumping vaults mossy rocks, ducking clears overhead branches, and stumbling recovers safely', () => {
+test('jumping, ducking, fast-drop, and stumbling behave cleanly', () => {
   const scroll = MASTER_SCROLLS[0]
   const vaultRun = startJourney(scroll, 'clear', 'challenge')
   const rockX = hazardWorldX(0, scroll.stops[0].hazards[0])
@@ -166,29 +185,155 @@ test('jumping vaults mossy rocks, ducking clears overhead branches, and stumblin
   assert.equal(dropRun.altitude, 0)
 })
 
+test('ink dash shatters hazards, leaves afterimages, and blooms spring willows in jinjiao', () => {
+  const scroll = MASTER_SCROLLS[0]
+  const run = startJourney(scroll, 'clear', 'challenge')
+  const branch = scroll.stops[1].hazards.find((h) => h.kind === 'branch')!
+  run.leg = 1
+  run.x = hazardWorldX(1, branch) - 65
+  run.altitude = 36
+
+  const startEv = requestDash(run, 1)
+  assert.ok(startEv.some((e) => e.type === 'dash'))
+  assert.equal(requestDash(run, 1).length, 0) // respects cooldown
+
+  const events = step(run, 1, 0.35, false, false)
+  assert.equal(run.stumbles, 0)
+  assert.equal(run.dashClears, 1)
+  assert.ok(run.dashGhosts.length > 0)
+  assert.ok(events.some((e) => e.type === 'dodge' && e.label === '穿枝'))
+
+  // Spring breeze willow blooming in Jin-Jiao
+  const jinjiao = MASTER_SCROLLS.find((s) => s.id === 'jinjiao')!
+  const springRun = startJourney(jinjiao, 'clear', 'challenge')
+  assert.equal(isPlatformSolid(springRun, 0, 0), false)
+  springRun.x = platformWorldX(0, jinjiao.stops[0].platforms![0]) - 220
+  const bloomEv = requestDash(springRun, 1)
+  assert.ok(bloomEv.some((e) => e.type === 'bloom'))
+  assert.equal(isPlatformSolid(springRun, 0, 0), true)
+})
+
+test('upper platforms support bouncy spring-hops, standing terraces, and rain-phased clouds', () => {
+  const scroll = MASTER_SCROLLS[0]
+  const run = startJourney(scroll, 'clear', 'challenge')
+  const bouncy = scroll.stops[0].platforms![0]
+  run.x = platformWorldX(0, bouncy)
+  run.altitude = bouncy.altitude + 24
+  run.verticalSpeed = -240
+
+  const ev = step(run, 0, 0.14)
+  assert.equal(run.bounces, 1)
+  assert.ok(run.verticalSpeed > 300)
+  assert.ok(ev.some((e) => e.type === 'bounce'))
+
+  // Rain-phased cloud in Xihu is ethereal in clear, solid in rain
+  const xihu = MASTER_SCROLLS.find((s) => s.id === 'xihu')!
+  const xihuRun = startJourney(xihu, 'clear', 'challenge')
+  assert.equal(isPlatformSolid(xihuRun, 1, 0), false)
+  xihuRun.atmosphere = 'rain'
+  assert.equal(isPlatformSolid(xihuRun, 1, 0), true)
+})
+
+test('weather-phased glyphs in Xihu require matching atmosphere in challenge mode', () => {
+  const xihu = MASTER_SCROLLS.find((s) => s.id === 'xihu')!
+  const run = startJourney(xihu, 'clear', 'challenge')
+  const rainGlyphIdx = 2 // '空' in leg 1 requires 'rain'
+  assert.equal(isGlyphInPhase(run, 1, rainGlyphIdx), false)
+
+  const gx = glyphWorldX(1, rainGlyphIdx, xihu.stops[1].line.length)
+  run.leg = 1
+  run.x = gx - 40
+  step(run, 1, 0.35)
+  assert.equal(run.pickups[1][rainGlyphIdx], -1)
+
+  run.atmosphere = 'rain'
+  assert.equal(isGlyphInPhase(run, 1, rainGlyphIdx), true)
+  run.x = gx - 40
+  step(run, 1, 0.35)
+  assert.ok(run.pickups[1][rainGlyphIdx] >= 0)
+})
+
+test('sunken water-reflection glyphs surface via water ripple, dash, or moonlight before pickup', () => {
+  const xiaoxiang = MASTER_SCROLLS.find((s) => s.id === 'xiaoxiang')!
+  const run = startJourney(xiaoxiang, 'rain', 'challenge')
+  const sunkenIdx = 3 // leg 1 index 3
+  const gx = glyphWorldX(1, sunkenIdx, xiaoxiang.stops[1].line.length)
+  assert.equal(run.glyphSurfaced[1][sunkenIdx], false)
+
+  // Walking over without surfacing does not collect it
+  run.leg = 1
+  run.x = gx - 40
+  step(run, 1, 0.35)
+  assert.equal(run.pickups[1][sunkenIdx], -1)
+
+  // Clicking water nearby raises it out of the mirror, then collecting succeeds
+  const surfEv = spawnWaterRipple(run, gx, 0.35, 'touch')
+  assert.ok(surfEv.some((e) => e.type === 'surface'))
+  assert.equal(run.glyphSurfaced[1][sunkenIdx], true)
+  run.x = gx - 35
+  step(run, 1, 0.3)
+  assert.ok(run.pickups[1][sunkenIdx] >= 0)
+})
+
+test('poetic forks reward choosing the authentic verse char and softly penalize decoys', () => {
+  const jinjiao = MASTER_SCROLLS.find((s) => s.id === 'jinjiao')!
+  const fork = jinjiao.stops[2].forks![0] // '绿' (lift 152) vs decoy '到' (lift 0)
+  const gx = glyphWorldX(2, fork.glyphIndex, jinjiao.stops[2].line.length)
+
+  // Touching decoy at ground level triggers fork_wrong + dull wash without blocking run
+  const decoyRun = startJourney(jinjiao, 'clear', 'challenge')
+  decoyRun.leg = 2
+  decoyRun.x = gx - 40
+  const wrongEv = step(decoyRun, 1, 0.35)
+  assert.equal(decoyRun.forksWrong, 1)
+  assert.ok(decoyRun.dullTimer > 0)
+  assert.ok(wrongEv.some((e) => e.type === 'fork_wrong'))
+
+  // Collecting authentic '绿' at high altitude triggers fork_right (+40)
+  const rightRun = startJourney(jinjiao, 'clear', 'challenge')
+  rightRun.leg = 2
+  rightRun.x = gx - 40
+  rightRun.altitude = jinjiao.stops[2].lifts[fork.glyphIndex]
+  const rightEv = step(rightRun, 1, 0.3, true, false)
+  assert.equal(rightRun.forksCorrect, 1)
+  assert.equal(rightRun.forksWrong, 0)
+  assert.ok(rightEv.some((e) => e.type === 'fork_right'))
+})
+
+test('painting wonders and three mastery seals award cleanly', () => {
+  const scroll = MASTER_SCROLLS[0]
+  const run = startJourney(scroll, 'clear', 'challenge')
+  const w0 = scroll.wonders[0]
+  const ev = discoverWonderNear(run, wonderWorldX(w0.leg, w0.t), 120)
+  assert.ok(ev && ev.type === 'wonder')
+  assert.equal(run.wondersFound[0], true)
+  assert.ok(run.wonderToast)
+
+  const w1 = scroll.wonders[1]
+  discoverWonderNear(run, wonderWorldX(w1.leg, w1.t), 120)
+  const seals = computeMasterySeals(run)
+  assert.equal(seals.find((s) => s.id === 'wonder')?.earned, true)
+})
+
 test('poetic-eye alchemy previews live effects for drafts, unlocks confirm only on original, and awards +80', () => {
   const jinjiao = MASTER_SCROLLS.find((s) => s.id === 'jinjiao')!
   const run = startJourney(jinjiao, 'clear', 'serene')
-  // Mark every glyph across all 4 lines collected, then cross the scroll end directly into refine
   run.pickups = jinjiao.stops.map((s) => Array.from(s.line, () => 1))
   run.x = totalSpan(jinjiao) - 10
   run.leg = 3
   step(run, 1, 0.3)
   assert.equal(run.phase, 'refine')
 
-  // Testing draft word ('到') applies live effect without allowing confirm
   assert.equal(previewPoeticEye(run, '到'), false)
   assert.equal(run.alchemyEffect, 'plain_wind')
   assert.equal(confirmPoeticEye(run), false)
   assert.equal(run.phase, 'refine')
 
-  // Refine phase continues advancing ambient animation & gently widens camera zoom
   const t0 = run.time
   step(run, 0, 0.6)
   assert.ok(run.time > t0 + 0.5)
   assert.ok(run.cameraZoom < 0.95)
 
-  // Selecting authentic poetic eye ('绿') triggers spring_green + startled egrets + unlocks completion (+80)
   const scoreBefore = computeScore(run)
   assert.equal(previewPoeticEye(run, '绿'), true)
   assert.equal(run.alchemyEffect, 'spring_green')
@@ -234,7 +379,6 @@ test('interactive water ripples, flying ink trails, and startled egrets update a
 test('retraceToMissed rewinds before the first missed glyph, preserves pickups, and enters refine once complete', () => {
   const scroll = MASTER_SCROLLS[0]
   const run = startJourney(scroll, 'clear', 'serene')
-  // Pretend player collected everything except the 1 lifted glyph in leg 0 (index 3)
   run.pickups = scroll.stops.map((s) => Array.from(s.line, () => 1))
   run.pickups[0][3] = -1
   run.x = totalSpan(scroll) - 10
@@ -250,7 +394,6 @@ test('retraceToMissed rewinds before the first missed glyph, preserves pickups, 
   assert.equal(run.leg, 0)
   assert.equal(collectedCount(run), totalGlyphCount(run) - 1)
 
-  // Walk up and leap to catch the sole missing glyph, then land -> automatically enters refine
   step(run, 1, 0.65)
   requestLeap(run)
   step(run, 1, 0.9, false, false)
@@ -259,17 +402,17 @@ test('retraceToMissed rewinds before the first missed glyph, preserves pickups, 
 })
 
 for (const scroll of MASTER_SCROLLS) {
-  test(`${scroll.painting} completes in one continuous scene (serene repair+refine and flawless 100% challenge+refine)`, () => {
+  test(`${scroll.painting} completes in one continuous scene with full mastery across serene and challenge modes`, () => {
     const origEye = scroll.poeticEye.choices.find((c) => c.isOriginal)!.char
 
-    // 1. Serene mode: one continuous auto-run across all 4 lines -> unified full-poem repair -> poetic-eye refine
+    // 1. Serene mode: one continuous auto-run -> unified full-poem repair -> poetic-eye refine
     const repairRun = startJourney(scroll, undefined, 'serene')
     repairRun.auto = true
     step(repairRun, 0, 36)
     assert.equal(repairRun.phase, 'repair')
 
     const missedAtEnd = missingGlyphs(repairRun)
-    assert.ok(missedAtEnd.length >= 4, `${scroll.painting} should have lifted glyphs requiring leap/repair`)
+    assert.ok(missedAtEnd.length >= 4)
 
     for (const item of missedAtEnd) {
       assert.equal(isGlyphRevealed(repairRun, item.leg, item.index), false)
@@ -286,20 +429,50 @@ for (const scroll of MASTER_SCROLLS) {
     assert.equal(confirmPoeticEye(repairRun), true)
     assert.equal(repairRun.phase, 'complete')
 
-    // 2. Challenge mode: ONE continuous uninterrupted 4-line run collecting every glyph & dodging every hazard with 0 stumbles!
+    // 2. Challenge mode: ONE continuous run using weather-shift, surfacing, wonders, zero fork mistakes & 0 stumbles -> ALL 3 Mastery Seals!
     const challengeRun = startJourney(scroll, undefined, 'challenge')
     challengeRun.auto = true
     const allEvents = []
 
-    for (let i = 0; i < 4200 && challengeRun.phase === 'walk'; i++) {
-      // Look ahead across active & next segment seamlessly
+    for (let i = 0; i < 4500 && challengeRun.phase === 'walk'; i++) {
+      // Discover nearby wonders as an attentive player pressing E / clicking starlight
+      discoverWonderNear(challengeRun, challengeRun.x, 120)
+
       let needGroundJump = false
       let needOverheadDuck = false
       let nextGlyphDelta = 999
       let nextGlyphLift = 0
+      let avoidHighDecoy = false
 
       for (let seg = challengeRun.leg; seg <= Math.min(scroll.stops.length - 1, challengeRun.leg + 1); seg++) {
         const stop = scroll.stops[seg]
+
+        // Match upcoming weather-phased glyph atmosphere cleanly (e.g. Xihu 晴/雨)
+        for (let j = 0; j < stop.line.length; j++) {
+          if (challengeRun.pickups[seg][j] >= 0) continue
+          const gx = glyphWorldX(seg, j, stop.line.length)
+          const dx = gx - challengeRun.x
+          if (dx > -20 && dx < 180) {
+            const req = stop.glyphPhases?.[j]
+            if (req && challengeRun.atmosphere !== req) {
+              challengeRun.atmosphere = req
+            }
+            // Surface sunken glyphs by clicking water ripple ahead of arrival
+            if (!challengeRun.glyphSurfaced[seg][j] && dx < 140) {
+              allEvents.push(...spawnWaterRipple(challengeRun, gx, 0.32, 'touch'))
+            }
+          }
+        }
+
+        // Check upcoming forks where decoy is floating overhead while true char is on ground
+        for (const fork of stop.forks ?? []) {
+          const gx = glyphWorldX(seg, fork.glyphIndex, stop.line.length)
+          const dx = gx - challengeRun.x
+          if (dx > -40 && dx < 120 && stop.lifts[fork.glyphIndex] === 0 && fork.decoyLift > 80) {
+            avoidHighDecoy = true
+          }
+        }
+
         for (let hi = 0; hi < stop.hazards.length; hi++) {
           if (challengeRun.hazardState[seg][hi] !== 'pending') continue
           const hz = stop.hazards[hi]
@@ -329,7 +502,9 @@ for (const scroll of MASTER_SCROLLS) {
       let holdWind = false
       let duck = false
 
-      if (needOverheadDuck && !(needGlyphJump && glyphHigh)) {
+      if (avoidHighDecoy && challengeRun.altitude > 20) {
+        duck = true
+      } else if (needOverheadDuck && !(needGlyphJump && glyphHigh)) {
         duck = true
       } else if (needGroundJump || needGlyphJump) {
         if (challengeRun.altitude === 0) requestLeap(challengeRun)
@@ -340,15 +515,23 @@ for (const scroll of MASTER_SCROLLS) {
     }
 
     assert.equal(challengeRun.stumbles, 0, `${scroll.painting} should allow 0 stumbles across all 4 lines`)
+    assert.equal(challengeRun.forksWrong, 0, `${scroll.painting} should avoid all fork decoys`)
     assert.deepEqual(missingGlyphs(challengeRun), [], `${scroll.painting} missed a glyph`)
-    assert.equal(challengeRun.lineCleared.every(Boolean), true, `${scroll.painting} should trigger live line clear on all 4 lines`)
+    assert.equal(challengeRun.lineCleared.every(Boolean), true)
     assert.equal(allEvents.filter((e) => e.type === 'line_complete').length, 4)
-    assert.equal(challengeRun.phase, 'refine', `${scroll.painting} should jump straight to poetic-eye refine on 100% pickup`)
+    assert.equal(challengeRun.phase, 'refine')
 
     assert.equal(previewPoeticEye(challengeRun, origEye), true)
     assert.equal(confirmPoeticEye(challengeRun), true)
     assert.equal(challengeRun.phase, 'complete')
+
+    const mastery = computeMasterySeals(challengeRun)
+    assert.equal(
+      mastery.every((m) => m.earned),
+      true,
+      `${scroll.painting} should earn all 3 mastery seals on a flawless run: ${JSON.stringify(mastery)}`,
+    )
     assert.ok(challengeRun.dodges >= 8)
-    assert.ok(computeScore(challengeRun) > 1020)
+    assert.ok(computeScore(challengeRun) > 1100)
   })
 }

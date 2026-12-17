@@ -3,6 +3,46 @@ export type TravelMode = 'shore' | 'boat'
 export type PlayStyle = 'challenge' | 'serene'
 export type HazardKind = 'rock' | 'reef' | 'branch' | 'squall'
 export type MotifKind = 'lotus' | 'pine' | 'sail' | 'lantern' | 'blossom' | 'reed'
+export type PlatformKind = 'cloud' | 'bough' | 'pavilion' | 'lotus' | 'willow'
+
+export type ScrollMechanicId =
+  | 'current_surge'
+  | 'water_reflection'
+  | 'void_clouds'
+  | 'weather_shift'
+  | 'moon_lantern'
+  | 'spring_breeze'
+
+export interface ScrollMechanicMeta {
+  id: ScrollMechanicId
+  name: string
+  shortHint: string
+  sealReward: LeisureSeal
+}
+
+export interface ScrollPlatform {
+  t: number
+  width: number
+  altitude: number
+  kind: PlatformKind
+  bouncy?: boolean
+  phase?: AtmosphereId
+}
+
+export interface PoeticFork {
+  glyphIndex: number
+  decoyChar: string
+  decoyLift: number
+  critique: string
+}
+
+export interface ScrollWonder {
+  leg: number
+  t: number
+  altitude: number
+  title: string
+  lore: string
+}
 
 export type AlchemyEffect =
   | 'sunburst'
@@ -60,6 +100,10 @@ export interface ScenicStop {
   lifts: number[]
   hazards: ScrollHazard[]
   updrafts: WindUpdraft[]
+  platforms?: ScrollPlatform[]
+  forks?: PoeticFork[]
+  glyphPhases?: Partial<Record<number, AtmosphereId>>
+  sunkenGlyphs?: number[]
 }
 
 export interface ScrollPalette {
@@ -93,6 +137,8 @@ export interface MasterScroll {
   cover: string
   tiles: string[]
   palette: ScrollPalette
+  mechanic: ScrollMechanicMeta
+  wonders: [ScrollWonder, ScrollWonder]
   stops: ScenicStop[]
   poeticEye: PoeticEyeConfig
 }
@@ -111,11 +157,24 @@ export const ATMOSPHERES: readonly AtmosphereMeta[] = [
 ] as const
 
 export const PLAY_STYLES: readonly { id: PlayStyle; label: string; desc: string }[] = [
-  { id: 'challenge', label: '雅趣行旅', desc: '跃苔石 · 避飞岚 · 清韵连拾' },
-  { id: 'serene', label: '悠然卧游', desc: '无碍漫游 · 静心赏画寻诗' },
+  { id: 'challenge', label: '雅趣行旅', desc: '疾掠踏云 · 飞花辨字 · 切景解谜' },
+  { id: 'serene', label: '悠然卧游', desc: '无碍漫游 · 静心赏画寻奇遇' },
 ] as const
 
-export const LEISURE_SEALS = ['卧游', '听雨', '烟波', '松月', '清风', '诗心'] as const
+export const LEISURE_SEALS = [
+  '卧游',
+  '听雨',
+  '烟波',
+  '松月',
+  '清风',
+  '诗心',
+  '破浪',
+  '寻影',
+  '踏云',
+  '晴雨',
+  '逐月',
+  '染绿',
+] as const
 export type LeisureSeal = (typeof LEISURE_SEALS)[number]
 
 export interface ContextualVerse {
@@ -205,6 +264,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#c4a66a',
       shoreEdge: '#435e47',
     },
+    mechanic: {
+      id: 'current_surge',
+      name: '楚江激流',
+      shortHint: '后段楚江急流提速，踏浪凌波连跃亭桥',
+      sealReward: '破浪',
+    },
+    wonders: [
+      {
+        leg: 1,
+        t: 0.56,
+        altitude: 112,
+        title: '青绿叠嶂',
+        lore: '王希孟以赭石打底，层叠敷染石青石绿矿物颜料，令主峰历经九百年仍苍翠如新。',
+      },
+      {
+        leg: 2,
+        t: 0.48,
+        altitude: 106,
+        title: '长桥水榭',
+        lore: '全卷最具代表性的十字木构亭桥，细如发丝的界画栏杆横卧于浩渺江波之上。',
+      },
+    ],
     stops: [
       {
         name: '烟柳沙渚',
@@ -219,6 +300,7 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.68, kind: 'rock', width: 46, altitude: 0, height: 36 },
         ],
         updrafts: [],
+        platforms: [{ t: 0.43, width: 120, altitude: 68, kind: 'bough', bouncy: true }],
       },
       {
         name: '层峦飞瀑',
@@ -234,6 +316,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.69, kind: 'rock', width: 46, altitude: 0, height: 38 },
         ],
         updrafts: [{ t: 0.72, width: 92 }],
+        platforms: [
+          { t: 0.33, width: 116, altitude: 68, kind: 'bough', bouncy: true },
+          { t: 0.74, width: 132, altitude: 108, kind: 'pavilion' },
+        ],
+        forks: [
+          {
+            glyphIndex: 6,
+            decoyChar: '去',
+            decoyLift: 132,
+            critique: '「去」字直泄无余韵，不如「回」字写出楚江遇峰激荡回旋之势。',
+          },
+        ],
       },
       {
         name: '长桥卧波',
@@ -249,6 +343,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.56, kind: 'reef', width: 52, altitude: 0, height: 32 },
         ],
         updrafts: [{ t: 0.59, width: 112 }],
+        platforms: [
+          { t: 0.26, width: 112, altitude: 66, kind: 'lotus', bouncy: true },
+          { t: 0.65, width: 148, altitude: 116, kind: 'pavilion', bouncy: true },
+        ],
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '独',
+            decoyLift: 0,
+            critique: '「独」字偏孤寂，失却行舟破浪间两岸青山迎面「相对」而出的动感。',
+          },
+        ],
       },
       {
         name: '远浦孤帆',
@@ -264,6 +370,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.56, kind: 'reef', width: 48, altitude: 0, height: 30 },
         ],
         updrafts: [{ t: 0.61, width: 118 }],
+        platforms: [
+          { t: 0.36, width: 116, altitude: 68, kind: 'lotus', bouncy: true },
+          { t: 0.68, width: 146, altitude: 118, kind: 'cloud', bouncy: true },
+        ],
+        forks: [
+          {
+            glyphIndex: 6,
+            decoyChar: '去',
+            decoyLift: 134,
+            critique: '孤帆乘朝阳奔赴眼前当用「来」字，「去」字背光渐隐便少了盛唐豪情。',
+          },
+        ],
       },
     ],
     poeticEye: {
@@ -329,6 +447,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#a68f6f',
       shoreEdge: '#544a3a',
     },
+    mechanic: {
+      id: 'water_reflection',
+      name: '点水寻影',
+      shortHint: '水下倒影藏字，点水 / Shift疾掠 / 空中S疾落即可惊字出水',
+      sealReward: '寻影',
+    },
+    wonders: [
+      {
+        leg: 0,
+        t: 0.42,
+        altitude: 96,
+        title: '松林渔网',
+        lore: '董源以密集墨点攒簇成湿润江南松林，岸畔白衣渔人齐曳长网的弧线极富生机。',
+      },
+      {
+        leg: 2,
+        t: 0.52,
+        altitude: 104,
+        title: '华盖画船',
+        lore: '大片淡墨烟波间浮出一叶朱衣华盖画船，正是五代南唐贵游潇湘的点题之笔。',
+      },
+    ],
     stops: [
       {
         name: '松林渔网',
@@ -343,6 +483,7 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.56, kind: 'branch', width: 88, altitude: 68, height: 36 },
         ],
         updrafts: [],
+        platforms: [{ t: 0.36, width: 118, altitude: 66, kind: 'bough', bouncy: true }],
       },
       {
         name: '烟岚山麓',
@@ -358,6 +499,16 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'reef', width: 50, altitude: 0, height: 30 },
         ],
         updrafts: [{ t: 0.57, width: 100 }],
+        platforms: [{ t: 0.58, width: 128, altitude: 92, kind: 'lotus', bouncy: true }],
+        sunkenGlyphs: [3],
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '山',
+            decoyLift: 0,
+            critique: '全词紧扣「江南」水乡风流，误作「山」字便少了烟雨江波的温软。',
+          },
+        ],
       },
       {
         name: '潇湘画船',
@@ -373,6 +524,16 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.77, kind: 'reef', width: 52, altitude: 0, height: 32 },
         ],
         updrafts: [{ t: 0.65, width: 106 }],
+        platforms: [{ t: 0.62, width: 136, altitude: 104, kind: 'cloud', bouncy: true }],
+        sunkenGlyphs: [1, 4],
+        forks: [
+          {
+            glyphIndex: 3,
+            decoyChar: '如',
+            decoyLift: 0,
+            critique: '「如」仅言相似，「碧于天」一字胜出，将一江春水写得比晴空更澄碧！',
+          },
+        ],
       },
       {
         name: '苇岸晚渡',
@@ -388,6 +549,8 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.58, kind: 'rock', width: 44, altitude: 0, height: 36 },
         ],
         updrafts: [{ t: 0.66, width: 96 }],
+        platforms: [{ t: 0.64, width: 128, altitude: 96, kind: 'bough', bouncy: true }],
+        sunkenGlyphs: [2],
       },
     ],
     poeticEye: {
@@ -453,6 +616,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#cfa988',
       shoreEdge: '#5b5046',
     },
+    mechanic: {
+      id: 'void_clouds',
+      name: '留白踏云',
+      shortHint: '借「夏半边」留白间的多重云阶与松梢，连跃高远云路',
+      sealReward: '踏云',
+    },
+    wonders: [
+      {
+        leg: 0,
+        t: 0.48,
+        altitude: 118,
+        title: '斧劈绝壁',
+        lore: '夏圭以侧锋大斧劈皴挥扫巨岩，焦墨与淡墨一气呵成，劲利而不失润泽。',
+      },
+      {
+        leg: 1,
+        t: 0.54,
+        altitude: 122,
+        title: '夏半边留白',
+        lore: '大片素纸不着一墨，只留淡影远帆，反令观者感到南宋江天浩渺无垠。',
+      },
+    ],
     stops: [
       {
         name: '斧劈绝壁',
@@ -468,6 +653,10 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'rock', width: 46, altitude: 0, height: 36 },
         ],
         updrafts: [],
+        platforms: [
+          { t: 0.44, width: 126, altitude: 70, kind: 'bough', bouncy: true },
+          { t: 0.68, width: 138, altitude: 112, kind: 'cloud' },
+        ],
       },
       {
         name: '烟波留白',
@@ -483,6 +672,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'squall', width: 96, altitude: 72, height: 38 },
         ],
         updrafts: [{ t: 0.61, width: 108 }],
+        platforms: [
+          { t: 0.27, width: 128, altitude: 76, kind: 'cloud', bouncy: true },
+          { t: 0.59, width: 146, altitude: 116, kind: 'cloud', bouncy: true },
+        ],
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '浅',
+            decoyLift: 0,
+            critique: '雨后松间沙路「净」无泥，清雅爽洁，「浅」字难表雨洗沙净之妙。',
+          },
+        ],
       },
       {
         name: '苍崖古松',
@@ -498,6 +699,11 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.93, kind: 'reef', width: 54, altitude: 0, height: 34 },
         ],
         updrafts: [{ t: 0.48, width: 108 }],
+        platforms: [
+          { t: 0.36, width: 122, altitude: 76, kind: 'cloud', bouncy: true },
+          { t: 0.5, width: 148, altitude: 122, kind: 'bough', bouncy: true },
+          { t: 0.74, width: 130, altitude: 86, kind: 'cloud' },
+        ],
       },
       {
         name: '松林深寺',
@@ -513,6 +719,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'rock', width: 48, altitude: 0, height: 38 },
         ],
         updrafts: [{ t: 0.46, width: 112 }],
+        platforms: [
+          { t: 0.44, width: 132, altitude: 104, kind: 'cloud', bouncy: true },
+          { t: 0.62, width: 146, altitude: 124, kind: 'pavilion' },
+        ],
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '怎',
+            decoyLift: 0,
+            critique: '「尚」能西饱含东坡老当益壮的自信豪迈，「怎」字一转便落叹老之悲。',
+          },
+        ],
       },
     ],
     poeticEye: {
@@ -563,7 +781,7 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       '欲把西湖比西子，',
       '淡妆浓抹总相宜。',
     ],
-    defaultAtmosphere: 'rain',
+    defaultAtmosphere: 'clear',
     cover: 'xihu-cover.webp',
     tiles: ['xihu-0.webp'],
     palette: {
@@ -578,6 +796,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#bfb288',
       shoreEdge: '#5e5b48',
     },
+    mechanic: {
+      id: 'weather_shift',
+      name: '晴雨双境',
+      shortHint: '按 V 实时切换「晴岚 / 烟雨」，显化对应诗字与雨雾云阶',
+      sealReward: '晴雨',
+    },
+    wonders: [
+      {
+        leg: 0,
+        t: 0.36,
+        altitude: 114,
+        title: '南屏雷峰塔',
+        lore: '卷首以南山古木与雷峰塔为近景支点，将视线自然引入南宋临安开阔西湖。',
+      },
+      {
+        leg: 3,
+        t: 0.56,
+        altitude: 110,
+        title: '断桥保俶塔',
+        lore: '白堤断桥与北山保俶塔在卷尾收束全图，与卷首雷峰塔构成严整的南北呼应。',
+      },
+    ],
     stops: [
       {
         name: '南屏雷峰',
@@ -592,6 +832,8 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.56, kind: 'branch', width: 88, altitude: 68, height: 36 },
         ],
         updrafts: [],
+        platforms: [{ t: 0.36, width: 124, altitude: 70, kind: 'pavilion', bouncy: true }],
+        glyphPhases: { 4: 'clear' },
       },
       {
         name: '苏堤六桥',
@@ -607,6 +849,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'reef', width: 50, altitude: 0, height: 30 },
         ],
         updrafts: [{ t: 0.57, width: 104 }],
+        platforms: [
+          { t: 0.58, width: 152, altitude: 106, kind: 'cloud', bouncy: true, phase: 'rain' },
+        ],
+        glyphPhases: { 2: 'rain', 4: 'rain', 6: 'rain' },
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '雾',
+            decoyLift: 0,
+            critique: '「雨亦奇」方与前句「晴方好」双峰对峙，作「雾」字则韵势大减。',
+          },
+        ],
       },
       {
         name: '孤山梅影',
@@ -622,6 +876,8 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'rock', width: 44, altitude: 0, height: 34 },
         ],
         updrafts: [{ t: 0.45, width: 106 }],
+        platforms: [{ t: 0.46, width: 136, altitude: 102, kind: 'bough', bouncy: true }],
+        glyphPhases: { 3: 'clear', 5: 'clear' },
       },
       {
         name: '断桥保俶',
@@ -637,6 +893,18 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'reef', width: 52, altitude: 0, height: 32 },
         ],
         updrafts: [{ t: 0.46, width: 112 }],
+        platforms: [
+          { t: 0.54, width: 146, altitude: 112, kind: 'cloud', bouncy: true, phase: 'rain' },
+        ],
+        glyphPhases: { 1: 'rain', 4: 'clear' },
+        forks: [
+          {
+            glyphIndex: 3,
+            decoyChar: '艳',
+            decoyLift: 0,
+            critique: '「淡妆浓抹」自然清雅，若作「艳」字反流于俗腻，难配西子风神。',
+          },
+        ],
       },
     ],
     poeticEye: {
@@ -702,6 +970,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#cabca0',
       shoreEdge: '#545349',
     },
+    mechanic: {
+      id: 'moon_lantern',
+      name: '提灯逐月',
+      shortHint: '水中明月同行，船灯月辉所及之处照出暗藏月影诗字',
+      sealReward: '逐月',
+    },
+    wonders: [
+      {
+        leg: 1,
+        t: 0.48,
+        altitude: 118,
+        title: '披麻主峰',
+        lore: '黄公望以干湿长披麻皴层叠勾勒主峰，再施焦墨苔点，成就元画平淡天真巅峰。',
+      },
+      {
+        leg: 2,
+        t: 0.54,
+        altitude: 96,
+        title: '沙岸水亭',
+        lore: '平旷沙岸上寥寥数笔写出临水茅亭与疏树，尽显文人“逸笔草草”之风骨。',
+      },
+    ],
     stops: [
       {
         name: '烟渚泊舟',
@@ -716,6 +1006,8 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.6, kind: 'squall', width: 96, altitude: 72, height: 36 },
         ],
         updrafts: [],
+        platforms: [{ t: 0.48, width: 122, altitude: 68, kind: 'lotus', bouncy: true }],
+        sunkenGlyphs: [3],
       },
       {
         name: '富春主峰',
@@ -731,6 +1023,15 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.58, kind: 'rock', width: 46, altitude: 0, height: 38 },
         ],
         updrafts: [{ t: 0.66, width: 102 }],
+        platforms: [{ t: 0.64, width: 132, altitude: 102, kind: 'bough', bouncy: true }],
+        forks: [
+          {
+            glyphIndex: 3,
+            decoyChar: '心',
+            decoyLift: 0,
+            critique: '「客愁新」三字直写羁旅暮色孤怀，作「心」字便失了孟浩然沉郁之致。',
+          },
+        ],
       },
       {
         name: '水亭长堤',
@@ -746,6 +1047,8 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.78, kind: 'reef', width: 54, altitude: 0, height: 34 },
         ],
         updrafts: [{ t: 0.46, width: 118 }],
+        platforms: [{ t: 0.52, width: 142, altitude: 114, kind: 'cloud', bouncy: true }],
+        sunkenGlyphs: [1],
       },
       {
         name: '近月清江',
@@ -761,6 +1064,16 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.58, kind: 'reef', width: 54, altitude: 0, height: 34 },
         ],
         updrafts: [{ t: 0.67, width: 104 }],
+        platforms: [{ t: 0.64, width: 132, altitude: 108, kind: 'lotus', bouncy: true }],
+        sunkenGlyphs: [2],
+        forks: [
+          {
+            glyphIndex: 3,
+            decoyChar: '照',
+            decoyLift: 0,
+            critique: '明月「近」人方见江清可掬之温情，「照」字高悬远天便疏离了几分。',
+          },
+        ],
       },
     ],
     poeticEye: {
@@ -826,6 +1139,28 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
       shoreTop: '#b7a66a',
       shoreEdge: '#5b5936',
     },
+    mechanic: {
+      id: 'spring_breeze',
+      name: '春风染绿',
+      shortHint: '按 Shift 清风疾掠唤醒沿岸枯柳抽绿成踏板，以风铺路',
+      sealReward: '染绿',
+    },
+    wonders: [
+      {
+        leg: 1,
+        t: 0.5,
+        altitude: 114,
+        title: '金山翠屿',
+        lore: '左屿金山拔水矗立，青绿古刹藏于葱茏树影间，绕岛轻舟点出浩渺江行尺度。',
+      },
+      {
+        leg: 2,
+        t: 0.52,
+        altitude: 108,
+        title: '焦山春树',
+        lore: '右屿焦山秀润平缓，满江工整水波衬出双岛对峙的吴门雅韵。',
+      },
+    ],
     stops: [
       {
         name: '京口启帆',
@@ -840,6 +1175,7 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.56, kind: 'squall', width: 92, altitude: 72, height: 36 },
         ],
         updrafts: [],
+        platforms: [{ t: 0.36, width: 124, altitude: 70, kind: 'willow', bouncy: true }],
       },
       {
         name: '金山古寺',
@@ -855,6 +1191,7 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'reef', width: 52, altitude: 0, height: 32 },
         ],
         updrafts: [{ t: 0.57, width: 106 }],
+        platforms: [{ t: 0.58, width: 136, altitude: 104, kind: 'willow', bouncy: true }],
       },
       {
         name: '焦山烟树',
@@ -870,6 +1207,15 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'rock', width: 44, altitude: 0, height: 34 },
         ],
         updrafts: [{ t: 0.45, width: 108 }],
+        platforms: [{ t: 0.46, width: 142, altitude: 108, kind: 'willow', bouncy: true }],
+        forks: [
+          {
+            glyphIndex: 3,
+            decoyChar: '到',
+            decoyLift: 0,
+            critique: '王安石初稿作「到」平直无色，改作「绿」字方令江南春潮扑面而来！',
+          },
+        ],
       },
       {
         name: '瓜洲望月',
@@ -885,6 +1231,15 @@ export const MASTER_SCROLLS: readonly MasterScroll[] = [
           { t: 0.8, kind: 'reef', width: 52, altitude: 0, height: 32 },
         ],
         updrafts: [{ t: 0.46, width: 112 }],
+        platforms: [{ t: 0.52, width: 148, altitude: 116, kind: 'willow', bouncy: true }],
+        forks: [
+          {
+            glyphIndex: 4,
+            decoyChar: '送',
+            decoyLift: 0,
+            critique: '明月「照」我还温润深情，「送」字反觉离愁偏重、失却清辉伴归之意。',
+          },
+        ],
       },
     ],
     poeticEye: {
