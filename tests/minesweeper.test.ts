@@ -2,10 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   CONFIGS,
+  chordReveal,
   createBoard,
   isCleared,
   reveal,
   toggleFlag,
+  validateCustomConfig,
   type CellState,
 } from '../src/games/minesweeper/engine.ts'
 
@@ -86,4 +88,40 @@ test('adjacent counts include diagonals and stay within board edges', () => {
         )
     }),
   )
+})
+
+test('high-density custom boards still guarantee a safe first cell and exact mine count', () => {
+  const board = createBoard(4, 4, 15, 2, 2)
+  assert.equal(board[2][2].mine, false)
+  assert.equal(board.flat().filter((c) => c.mine).length, 15)
+})
+
+test('chordReveal opens unflagged neighbors when flags match and detects wrong flags', () => {
+  const board = reveal(smallBoard(), 1, 1)
+  // Flag count is 0, adjacent is 1 -> no-op
+  const noop = chordReveal(board, 1, 1)
+  assert.equal(noop.changed, false)
+  assert.equal(noop.hitMine, null)
+
+  // Correctly flag the mine at (2, 2), then chord at (1, 1) clears the board
+  const flaggedCorrect = toggleFlag(board, 2, 2)
+  const cleared = chordReveal(flaggedCorrect, 1, 1)
+  assert.equal(cleared.changed, true)
+  assert.equal(cleared.hitMine, null)
+  assert.equal(isCleared(cleared.board), true)
+
+  // Wrong flag at (0, 0), then chord at (1, 1) triggers mine at (2, 2)
+  const flaggedWrong = toggleFlag(board, 0, 0)
+  const boom = chordReveal(flaggedWrong, 1, 1)
+  assert.equal(boom.changed, true)
+  assert.deepEqual(boom.hitMine, [2, 2])
+})
+
+test('validateCustomConfig enforces board dimensions and mine bounds', () => {
+  assert.deepEqual(validateCustomConfig(12, 12, 24), { cols: 12, rows: 12, mines: 24 })
+  assert.equal(validateCustomConfig(1, 10, 5), null)
+  assert.equal(validateCustomConfig(51, 10, 5), null)
+  assert.equal(validateCustomConfig(10, 41, 5), null)
+  assert.equal(validateCustomConfig(4, 4, 16), null)
+  assert.equal(validateCustomConfig(4, 4, 0), null)
 })

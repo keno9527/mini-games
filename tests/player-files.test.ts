@@ -11,7 +11,7 @@ const settlement = (userId: string, id: string, level = 3) => ({
   record: {
     id,
     userId,
-    gameId: 'snake',
+    gameId: 'breakout',
     score: 10,
     duration: 5,
     result: 'lose',
@@ -28,14 +28,14 @@ test('staging never writes; settlement writes only the selected player and survi
     await loadPlayerFile(b.id)
     const path = join(directory, `${a.id}.json`)
     const before = await readFile(path, 'utf8')
-    stageProgress('snake', a.id, { highestUnlockedLevel: 4 })
+    stageProgress('breakout', a.id, { highestUnlockedLevel: 4 })
     assert.equal(await readFile(path, 'utf8'), before)
-    await createRecord(a.id, { gameId: 'snake', score: 10, duration: 5, result: 'lose' })
+    await createRecord(a.id, { gameId: 'breakout', score: 10, duration: 5, result: 'lose' })
     const saved = await loadPlayerFile(a.id)
-    assert.equal(saved.games.snake.progress.highestUnlockedLevel, 4)
-    assert.equal(saved.games.snake.records.length, 1)
+    assert.equal(saved.games.breakout.progress.highestUnlockedLevel, 4)
+    assert.equal(saved.games.breakout.records.length, 1)
     assert.deepEqual((await loadPlayerFile(b.id)).games, {})
-    stageProgress('snake', undefined, { highestUnlockedLevel: 8 })
+    stageProgress('breakout', undefined, { highestUnlockedLevel: 8 })
     assert.equal(await readFile(path, 'utf8'), JSON.stringify(saved, null, 2) + '\n')
     await assert.rejects(() => createUser('玩家甲'), /同名/)
   })
@@ -52,15 +52,15 @@ test('serialized settlements retain all rounds, deduplicate retries, reject owne
     ])
     await repo.settle(id, settlement(id, 'round-a', 5))
     const saved = await repo.read(id)
-    assert.equal(saved.games.snake.records.length, 2)
-    assert.equal(saved.games.snake.progress.highestUnlockedLevel, 5)
+    assert.equal(saved.games.breakout.records.length, 2)
+    assert.equal(saved.games.breakout.progress.highestUnlockedLevel, 5)
     await assert.rejects(() => repo.settle(id, settlement('someone-else', 'round-c')), /不属于/)
     const collision = settlement(id, 'round-a')
     collision.record.score = 99
     await assert.rejects(() => repo.settle(id, collision), /不一致/)
     await assert.rejects(() => repo.read('../escape'), /无效/)
     await repo.archive(id)
-    assert.equal((await repo.read(id)).games.snake.records.length, 2)
+    assert.equal((await repo.read(id)).games.breakout.records.length, 2)
     await assert.rejects(() => repo.settle(id, settlement(id, 'round-c')), /归档/)
   })
 })
@@ -77,7 +77,7 @@ test('a lost response retries the same settlement without duplicating the saved 
     }
     try {
       await assert.rejects(() =>
-        createRecord(player.id, { gameId: 'snake', score: 5, duration: 8, result: 'lose' }),
+        createRecord(player.id, { gameId: 'breakout', score: 5, duration: 8, result: 'lose' }),
       )
       assert.equal(getSaveState().pending, 1)
     } finally {
@@ -86,7 +86,7 @@ test('a lost response retries the same settlement without duplicating the saved 
     await retrySaves()
     assert.equal(getSaveState().pending, 0)
     assert.equal(
-      JSON.parse(await readFile(join(directory, `${player.id}.json`), 'utf8')).games.snake.records
+      JSON.parse(await readFile(join(directory, `${player.id}.json`), 'utf8')).games.breakout.records
         .length,
       1,
     )
@@ -102,7 +102,7 @@ test('migration keeps stable identity, merges best progress once, and preserves 
     const incoming = {
       ...file,
       games: {
-        snake: {
+        breakout: {
           progress: { highestUnlockedLevel: 3 },
           records: [settlement(id, 'legacy').record],
         },
@@ -110,14 +110,14 @@ test('migration keeps stable identity, merges best progress once, and preserves 
     }
     await repo.import(incoming)
     await repo.import(incoming)
-    assert.equal((await repo.read(id)).games.snake.records.length, 2)
-    assert.equal((await repo.read(id)).games.snake.progress.highestUnlockedLevel, 8)
+    assert.equal((await repo.read(id)).games.breakout.records.length, 2)
+    assert.equal((await repo.read(id)).games.breakout.progress.highestUnlockedLevel, 8)
     assert.equal((await repo.read(id)).guestImported, undefined)
     await repo.import(
-      { ...file, games: { snake: { progress: { highestUnlockedLevel: 9 }, records: [] } } },
+      { ...file, games: { breakout: { progress: { highestUnlockedLevel: 9 }, records: [] } } },
       true,
     )
-    assert.equal((await repo.read(id)).games.snake.progress.highestUnlockedLevel, 9)
+    assert.equal((await repo.read(id)).games.breakout.progress.highestUnlockedLevel, 9)
     const path = join(directory, `${id}.json`)
     await writeFile(path, '{broken')
     await assert.rejects(() => repo.settle(id, settlement(id, 'new')), /原文件已保留/)
@@ -177,7 +177,7 @@ test('legacy browser migration preserves IDs, isolates guest progress, and leave
     await withPlayerServer(async (directory) => {
       await importLegacyPlayer(user)
       const repo = createPlayerRepository(directory)
-      assert.equal((await repo.read(user.id)).games.snake.records[0].id, 'old-round')
+      assert.equal((await repo.read(user.id)).games.breakout.records[0].id, 'old-round')
       await importGuestProgress(user)
       const saved = await repo.read(user.id)
       assert.deepEqual(saved.games['tank-battle'].progress['battle-city'], { single: 12 })

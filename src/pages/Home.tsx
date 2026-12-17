@@ -5,14 +5,6 @@ import GameLaunchLink from '@/components/GameLaunchLink'
 import { GameCardSkeleton } from '@/components/Skeleton'
 import type { Game, PlayRankItem } from '@/types'
 
-const hiddenGameIds = new Set([
-  'animal-chess',
-  'animal-chess-ai',
-  'whack-a-mole',
-  'tetris',
-  'laser-mirror',
-])
-
 function formatDuration(seconds: number): string {
   const totalSeconds = Math.floor(seconds)
   if (totalSeconds < 60) return `${totalSeconds} 秒`
@@ -30,15 +22,13 @@ export default function Home() {
 
   useEffect(() => {
     getGames()
-      .then((games) => {
-        setGames(games.filter((game) => !hiddenGameIds.has(game.id)))
-      })
+      .then(setGames)
       .catch(() => setError('本地游戏配置读取失败，请刷新页面重试'))
       .finally(() => setLoading(false))
     const refreshRanking = () => {
       getPlayRanking()
-        .then((ranking) => {
-          setRanking(ranking.filter((item) => !hiddenGameIds.has(item.gameId)))
+        .then((next) => {
+          setRanking(next)
           setRankingUnavailable(false)
         })
         .catch(() => {

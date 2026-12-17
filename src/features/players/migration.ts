@@ -31,11 +31,6 @@ export function legacyFile(player: User, guest = false): PlayerFile {
     const progress = parseProgress(value)
     if (Object.keys(progress).length) file.games[gameId] = { progress, records: [] }
   }
-  add(
-    'xiangqi',
-    read(`mini-games-xiangqi-progress:${JSON.stringify(['xiangqi', userId ?? null])}`, {}),
-  )
-  add('laser-mirror', read(`mini-games-laser-mirror:laser-mirror:${userId ?? 'guest'}`, {}))
   const tank: ProgressData = {}
   for (const campaign of ['battle-city', 'tank-a']) {
     const modes: Record<string, number> = {}

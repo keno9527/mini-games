@@ -800,42 +800,6 @@ body {
   }
 }
 
-/* 扫描线 utility（叠加在元素上） */
-.crt-scanlines {
-  position: relative;
-}
-.crt-scanlines::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255, 255, 255, 0.03) 0,
-    rgba(255, 255, 255, 0.03) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-}
-
-/* 游戏屏专用扫描线（更粗） */
-.crt-scanlines-heavy {
-  position: relative;
-}
-.crt-scanlines-heavy::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0, 0, 0, 0.4) 0,
-    rgba(0, 0, 0, 0.4) 2px,
-    transparent 2px,
-    transparent 4px
-  );
-}
-
 /* custom scrollbar */
 ::-webkit-scrollbar {
   width: 10px;

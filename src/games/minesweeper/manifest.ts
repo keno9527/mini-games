@@ -5,12 +5,12 @@ export default {
     id: 'minesweeper',
     name: '扫雷',
     description:
-      '静下心，循着数字探明雷区。四章二十关逻辑挑战，循序学习数字、全局与区域推理。支持右键插旗、触屏操作模式与键盘操作。揭开全部安全格即可获胜。',
-    tags: ['益智', '闯关'],
-    difficulties: ['看懂数字', '线索之间', '纵观全局', '新的线索'],
+      '支持经典「晴空扫雷」（初级/中级/高级/自定义难度、首击安全、双击/中键和弦快开、本地最佳纪录与音效）以及四章二十关逻辑闯关模式。',
+    tags: ['益智', '经典', '闯关'],
+    difficulties: ['初级', '中级', '高级', '自定义', '逻辑闯关'],
   },
   presentation: {
-    coverGradient: 'from-[#e9dfc7] via-[#879883] to-[#2f5146]',
+    coverGradient: 'from-[#69c1ff] via-[#879883] to-[#2f5146]',
     icon: '💣',
   },
   runtime: {

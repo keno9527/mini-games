@@ -1,38 +1,26 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
-import twentyFourPoints from '@/games/24points/manifest.ts'
-import animalChess from '@/games/animal-chess/manifest.ts'
 import breakout from '@/games/breakout/manifest.ts'
 import breakoutMobile from '@/games/breakout-mobile/manifest.ts'
-import gomoku from '@/games/gomoku/manifest.ts'
+import flappyLearning from '@/games/flappy-learning/manifest.ts'
 import gravityGraveyard from '@/games/gravity-graveyard/manifest.ts'
 import inkVoyage from '@/games/ink-voyage/manifest.ts'
-import laserMirror from '@/games/laser-mirror/manifest.ts'
-import memory from '@/games/memory/manifest.ts'
+import jiangnanBoat from '@/games/jiangnan-boat/manifest.ts'
 import minesweeper from '@/games/minesweeper/manifest.ts'
-import snake from '@/games/snake/manifest.ts'
+import starryNightrider from '@/games/starry-nightrider/manifest.ts'
 import tankBattle from '@/games/tank-battle/manifest.ts'
-import tetris from '@/games/tetris/manifest.ts'
-import whackAMole from '@/games/whack-a-mole/manifest.ts'
-import xiangqi from '@/games/xiangqi/manifest.ts'
 import type { GameComponentProps, GameManifest } from '@/games/manifest.ts'
 import type { Game } from '@/types'
 
 const gameManifests: readonly GameManifest[] = [
-  animalChess,
-  xiangqi,
-  tankBattle,
   gravityGraveyard,
-  laserMirror,
+  tankBattle,
   minesweeper,
-  snake,
-  twentyFourPoints,
-  memory,
-  whackAMole,
-  tetris,
+  flappyLearning,
   breakout,
   breakoutMobile,
+  jiangnanBoat,
   inkVoyage,
-  gomoku,
+  starryNightrider,
 ]
 
 const manifestsById = new Map(gameManifests.map((manifest) => [manifest.game.id, manifest]))

@@ -48,10 +48,8 @@
   font-family: var(--ui-font);
   font-size: 14px;
 }
-.game-ui-standard :is(button[data-game-control], .gs-primary, .gs-secondary),
-.game-ui-standard .game-controls :is(button, select, summary),
-.game-ui-standard .game-controls button[data-game-control],
-.game-ui-standard .gs-segments button {
+.game-ui-standard button[data-game-control],
+.game-ui-standard .game-controls :is(button, select, summary) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -96,17 +94,15 @@
   color: var(--ui-text);
   font: 14px/22px var(--ui-font);
 }
-.game-ui-standard :is(button[data-game-control], .gs-primary, .gs-secondary):disabled,
-.game-ui-standard .game-controls :is(button, select):disabled,
-.game-ui-standard .gs-segments button:disabled {
+.game-ui-standard button[data-game-control]:disabled,
+.game-ui-standard .game-controls :is(button, select):disabled {
   opacity: 0.5;
   cursor: not-allowed;
   transform: none;
   filter: none;
 }
-.game-ui-standard :is(button[data-game-control], .gs-primary, .gs-secondary):not(:disabled):hover,
-.game-ui-standard .game-controls :is(button, select, summary):not(:disabled):hover,
-.game-ui-standard .gs-segments button:not(:disabled):hover {
+.game-ui-standard button[data-game-control]:not(:disabled):hover,
+.game-ui-standard .game-controls :is(button, select, summary):not(:disabled):hover {
   border-color: #8b9e8e;
   background: #edf0e7;
   transform: none;
@@ -114,8 +110,6 @@
 }
 .game-ui-standard
   button[data-game-control]:is(
-    .gs-primary,
-    .snake-primary,
     .ms-new-game,
     .game-primary,
     [aria-pressed='true'],
@@ -128,8 +122,6 @@
 }
 .game-ui-standard
   button[data-game-control]:is(
-    .gs-primary,
-    .snake-primary,
     .ms-new-game,
     .game-primary,
     [aria-pressed='true'],
@@ -139,13 +131,12 @@
   background: #35604e;
   color: var(--ui-on-accent);
 }
-.game-ui-standard :is(button[data-game-control], .gs-primary, .gs-secondary):focus-visible,
-.game-ui-standard .game-controls :is(button, select, input, summary):focus-visible,
-.game-ui-standard .gs-segments button:focus-visible {
+.game-ui-standard button[data-game-control]:focus-visible,
+.game-ui-standard .game-controls :is(button, select, input, summary):focus-visible {
   outline: 3px solid #537565;
   outline-offset: 3px;
 }
-.game-ui-standard :is(.game-panel, .gs-panel) {
+.game-ui-standard .game-panel {
   border: 1px solid var(--ui-line);
   border-radius: 10px;
   padding: 20px;
@@ -154,32 +145,13 @@
   font-family: var(--ui-font);
   box-shadow: none;
 }
-.game-ui-standard .gs-segments {
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.game-ui-standard .gs-panel :is(.gs-eyebrow, .gs-stat, .gs-caption) {
-  color: var(--ui-muted);
-}
-.game-ui-standard .gs-panel :is(h3, strong) {
-  color: var(--ui-text);
-}
-.game-ui-standard .gs-panel p {
-  color: var(--ui-muted);
-}
-.game-ui-standard .gs-stat {
-  border-color: var(--ui-line);
-}
-.game-ui-standard .game-controls :is(.game-action-group, .gs-toolbar) {
+.game-ui-standard .game-controls .game-action-group {
   gap: 12px;
 }
 .game-ui-standard .game-toolbar-actions svg {
   flex-shrink: 0;
 }
-.game-ui-standard :is(canvas, .snake-board, .tetris-board)[tabindex]:focus-visible {
+.game-ui-standard canvas[tabindex]:focus-visible {
   outline: 3px solid #537565;
   outline-offset: 3px;
 }
@@ -187,11 +159,8 @@
   .game-toolbar-actions {
     justify-content: flex-start;
   }
-  .game-ui-standard :is(.game-panel, .gs-panel) {
+  .game-ui-standard .game-panel {
     padding: 16px;
-  }
-  .game-ui-standard .gs-footer {
-    flex-wrap: wrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -211,30 +180,11 @@
 .game-ui-standard .game-action-group > button {
   gap: 8px;
 }
-.game-ui-standard .game-action-group :is(.xq-level-arrow, .xq-level-select, .xq-rules-button) {
-  margin: 0;
-}
-.game-ui-standard .game-action-group .xq-selected-number {
-  color: inherit;
-  font: inherit;
-}
-.game-ui-standard .game-action-group .xq-level-picker {
-  min-height: 0;
-}
-.game-ui-standard .game-action-group .gp-input-note {
-  display: none;
-}
 .game-ui-standard .game-action-group .ms-chapter-label {
   display: none;
 }
 .game-ui-standard .game-action-group .ms-level-arrows {
   gap: 12px;
-}
-.game-ui-standard .game-panel {
-  --gs-text: var(--ui-text);
-  --gs-muted: var(--ui-muted);
-  --gs-line: var(--ui-line);
-  --gs-accent: var(--ui-accent);
 }
 .game-ui-standard .game-panel h2,
 .game-ui-standard .game-panel h3 {
@@ -311,11 +261,7 @@
   color: var(--ui-accent);
 }
 
-.game-ui-standard .tetris-controls {
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.game-ui-standard .game-controls :is(.snake-direction, .gravity-touch-direction),
+.game-ui-standard .game-controls .gravity-touch-direction,
 .game-ui-standard .gravity-touch-actions button {
   touch-action: none;
 }

@@ -1,32 +1,26 @@
 import GameLaunchLink from '@/components/GameLaunchLink'
-import { getGamePresentation } from '@/features/games/catalog'
+import { getGameManifest } from '@/games/registry'
 import {
   ArrowUpRight,
+  Boat,
+  Bomb,
+  Brain,
   GameController,
   Mountains,
-  GridNine,
-  Cards,
-  Hammer,
-  Cube,
-  Bomb,
-  Lightbulb,
+  MoonStars,
   Target,
-  Strategy,
   type Icon,
 } from '@phosphor-icons/react'
 import type { Game } from '@/types'
 
 const gameIcons: Record<string, Icon> = {
-  xiangqi: Strategy,
-  gomoku: GridNine,
-  memory: Cards,
-  'whack-a-mole': Hammer,
-  tetris: Cube,
   minesweeper: Bomb,
-  'laser-mirror': Lightbulb,
+  'flappy-learning': Brain,
   breakout: Target,
   'breakout-mobile': Target,
+  'starry-nightrider': MoonStars,
   'ink-voyage': Mountains,
+  'jiangnan-boat': Boat,
 }
 
 interface Props {
@@ -39,7 +33,11 @@ export function GameIcon({ gameId, size = 30 }: { gameId: string; size?: number 
 }
 
 export default function GameCard({ game }: Props) {
-  const { badge, actionLabel = '开始游戏', variant = 'default' } = getGamePresentation(game.id)
+  const {
+    badge,
+    actionLabel = '开始游戏',
+    variant = 'default',
+  } = getGameManifest(game.id)?.presentation ?? {}
   return (
     <GameLaunchLink gameId={game.id} className={`library-card library-card--${variant}`}>
       <div className="library-card-top">

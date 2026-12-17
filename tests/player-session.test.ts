@@ -26,7 +26,7 @@ test('restore last player hydrates progress, deduplicates initialization, and al
         record: {
           id: 'session-round',
           userId: player.id,
-          gameId: 'xiangqi',
+          gameId: 'minesweeper',
           score: 300,
           duration: 5,
           result: 'win',
@@ -41,7 +41,7 @@ test('restore last player hydrates progress, deduplicates initialization, and al
         useUserStore.getState().restoreLastPlayer(),
       ])
       assert.equal(useUserStore.getState().currentUser?.id, player.id)
-      assert.deepEqual(readPlayerProgress('xiangqi', player.id), { 'rook-ladder': 3 })
+      assert.deepEqual(readPlayerProgress('minesweeper', player.id), { 'rook-ladder': 3 })
       useUserStore.getState().setCurrentUser(null)
       await useUserStore.getState().restoreLastPlayer()
       assert.equal(useUserStore.getState().currentUser, null)

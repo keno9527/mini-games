@@ -111,8 +111,8 @@ test('ranking derives from settled player files and excludes archived players', 
     await loadPlayerFile(first.id)
     await loadPlayerFile(second.id)
     for (const user of [first, second])
-      await createRecord(user.id, { gameId: 'snake', score: 100, duration: 10, result: 'lose' })
-    await createRecord(first.id, { gameId: 'memory', score: 1, duration: 999, result: 'win' })
+      await createRecord(user.id, { gameId: 'breakout', score: 100, duration: 10, result: 'lose' })
+    await createRecord(first.id, { gameId: 'minesweeper', score: 1, duration: 999, result: 'win' })
     assert.deepEqual(
       (await getPlayRanking()).map(({ gameId, playCount, totalDuration }) => [
         gameId,
@@ -120,11 +120,11 @@ test('ranking derives from settled player files and excludes archived players', 
         totalDuration,
       ]),
       [
-        ['snake', 2, 20],
-        ['memory', 1, 999],
+        ['breakout', 2, 20],
+        ['minesweeper', 1, 999],
       ],
     )
     await deleteUser(second.id)
-    assert.equal((await getPlayRanking()).find((r) => r.gameId === 'snake')?.playCount, 1)
+    assert.equal((await getPlayRanking()).find((r) => r.gameId === 'breakout')?.playCount, 1)
   })
 })

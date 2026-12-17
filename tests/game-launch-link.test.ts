@@ -25,7 +25,7 @@ test('embedded runtime renders an internal router game link', async () => {
   const { default: GameLaunchLink, GameLaunchLinkView } = await loadGameLaunchLink()
 
   const wrapper = GameLaunchLink({
-    gameId: 'snake',
+    gameId: 'breakout',
     className: 'launch-link',
     children: '开始游戏',
   })
@@ -33,7 +33,7 @@ test('embedded runtime renders an internal router game link', async () => {
 
   assert.equal(wrapper.type, GameLaunchLinkView)
   assert.equal(element.type, Link)
-  assert.equal(element.props.to, '/game/snake')
+  assert.equal(element.props.to, '/game/breakout')
   assert.equal(element.props.className, 'launch-link')
   assert.equal(element.props.children, '开始游戏')
 })
@@ -55,6 +55,24 @@ test('external runtime renders a secure new-tab link', async () => {
   assert.equal(element.props.href, 'https://example.com/game')
   assert.equal(element.props.target, '_blank')
   assert.equal(element.props.rel, 'noreferrer')
+})
+
+test('registered external game renders a secure new-tab link', async () => {
+  const { default: GameLaunchLink, GameLaunchLinkView } = await loadGameLaunchLink()
+  const wrapper = GameLaunchLink({
+    gameId: 'starry-nightrider',
+    className: 'launch-link',
+    children: '前往游玩',
+  })
+  const element = GameLaunchLinkView(wrapper.props)
+
+  assert.equal(wrapper.type, GameLaunchLinkView)
+  assert.equal(element.type, 'a')
+  assert.equal(element.props.href, 'https://starrynightrider.com/')
+  assert.equal(element.props.target, '_blank')
+  assert.equal(element.props.rel, 'noreferrer')
+  assert.equal(element.props.className, 'launch-link')
+  assert.equal(element.props.children, '前往游玩')
 })
 
 test('retired game history remains visible without an invalid detail link', async () => {

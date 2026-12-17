@@ -1,0 +1,592 @@
+.ms-classic {
+  --msc-ink: #21334d;
+  --msc-cream: #fff9e9;
+  --msc-gold: #ffda47;
+  --msc-rim: 3px;
+  --msc-mono: 'SFMono-Bold', Menlo, Consolas, 'Liberation Mono', monospace;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.ms-classic-sprites {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.ms-classic-stage {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: clamp(14px, 2.6vw, 28px) clamp(10px, 2vw, 20px);
+  border-radius: 14px;
+  border: 1px solid var(--ui-line, #ded7c7);
+  background: linear-gradient(
+    180deg,
+    #6cc0fa 0%,
+    #a5e2ff 54%,
+    #c6ec52 54.5%,
+    #7ccc50 78%,
+    #4fb455 100%
+  );
+  overflow: hidden;
+  color: var(--msc-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ms-classic-console {
+  --pad: 20px;
+  --frame: 6px;
+  --tile: 42px;
+  --cols: 9;
+  --grid: calc(var(--tile) * var(--cols));
+  position: relative;
+  width: min(
+    100%,
+    max(324px, calc(var(--grid) + 2 * (var(--pad) + var(--frame) + var(--msc-rim))))
+  );
+  padding: var(--pad);
+  padding-inline: calc(var(--pad) + var(--frame));
+  background: var(--msc-cream);
+  border: var(--msc-rim) solid var(--msc-ink);
+  border-radius: 22px;
+  box-shadow:
+    inset 0 4px #fff,
+    inset 0 -2px #efe7d0,
+    0 6px #c8bfac,
+    0 9px var(--msc-ink),
+    0 15px 0 #17394e26,
+    0 18px 36px #1a414e38;
+}
+
+.ms-classic-levels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr) 1.24fr;
+  gap: 3px;
+  margin-inline: calc(-1 * var(--frame));
+  padding: 4px;
+  background: #e4e3d9;
+  box-shadow: inset 0 2px #c9c9c5;
+  border-radius: 14px;
+}
+
+.ms-classic-levels button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 38px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 15px;
+  font-weight: 750;
+  color: #526075;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background 0.15s,
+    transform 0.12s;
+}
+
+.ms-classic-levels svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  shape-rendering: crispEdges;
+}
+
+.ms-classic-levels button[aria-pressed='true'] {
+  background: var(--msc-gold);
+  color: var(--msc-ink);
+  border: 2px solid var(--msc-ink);
+  box-shadow:
+    inset 0 -3px #f5a328,
+    inset 0 2px #fff9ae,
+    0 1px #23324735;
+  padding-bottom: 2px;
+}
+
+.ms-classic-levels button:focus-visible,
+.ms-classic-key:focus-visible,
+.ms-classic-tile:focus-visible {
+  outline: 3px solid #1666d2;
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .ms-classic-levels button:not([aria-pressed='true']):hover {
+    background: #fffbef91;
+  }
+  .ms-classic-key:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+}
+
+.ms-classic-dashboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  height: 82px;
+}
+
+.ms-classic-stat {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-classic-stat svg {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  shape-rendering: crispEdges;
+}
+
+.ms-classic-stat output,
+.ms-classic-stat [role='timer'] {
+  font: 900 30px / 1 var(--msc-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+  -webkit-text-stroke: 0.5px;
+}
+
+.ms-classic-stat.is-debt {
+  color: #be3949;
+}
+
+.ms-classic-key {
+  --face: var(--msc-cream);
+  --edge: #c6c3b7;
+  --depth: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px var(--depth);
+  background: var(--face);
+  color: var(--msc-ink);
+  border: var(--msc-rim) solid var(--msc-ink);
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 750;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow:
+    inset 0 calc(-1 * var(--depth)) var(--edge),
+    inset 0 3px #ffffff8c,
+    0 2px #152d4c33;
+  transition:
+    transform 110ms,
+    filter 110ms;
+}
+
+.ms-classic-key.is-gold,
+.ms-classic-key[aria-pressed='true'] {
+  --face: var(--msc-gold);
+  --edge: #f59a25;
+}
+
+.ms-classic-key:active {
+  transform: translateY(2px);
+  filter: brightness(0.97);
+}
+
+.ms-classic-key svg {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  shape-rendering: crispEdges;
+}
+
+.ms-classic-restart {
+  width: 56px;
+  height: 54px;
+  padding-inline: 0;
+  border-radius: 15px;
+  position: absolute;
+  left: 50%;
+  margin-left: -28px;
+  --depth: 5px;
+}
+
+.ms-classic-restart svg {
+  width: 36px;
+  height: 36px;
+  fill: var(--msc-ink);
+}
+
+.ms-classic-console .msc-surprise,
+.ms-classic-console .msc-shades,
+.ms-classic-console .msc-defeat,
+.ms-classic-console.is-pressing .msc-smile,
+.ms-classic-console[data-state='lost'] .msc-eyes,
+.ms-classic-console[data-state='lost'] .msc-smile,
+.ms-classic-console[data-state='won'] .msc-eyes {
+  display: none;
+}
+
+.ms-classic-console.is-pressing .msc-surprise,
+.ms-classic-console[data-state='lost'] .msc-defeat,
+.ms-classic-console[data-state='won'] .msc-shades {
+  display: block;
+}
+
+.ms-classic-well {
+  width: min(100%, var(--grid));
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #304969;
+  box-shadow:
+    0 0 0 calc(var(--frame) - 2px) #455b78,
+    0 0 0 var(--frame) var(--msc-ink),
+    0 3px 0 var(--frame) #e1dac7;
+  scrollbar-width: thin;
+  scrollbar-color: #7b9abb #334b6b;
+}
+
+.ms-classic-board {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--tile));
+  grid-auto-rows: var(--tile);
+  width: max-content;
+  --line: clamp(0.55px, calc(var(--tile) * 0.024), 1.45px);
+  --bevel: clamp(1px, calc(var(--tile) * 0.094), 5px);
+}
+
+.ms-classic-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  border: var(--line) solid #304969;
+  border-radius: calc(var(--tile) * 0.125);
+  background: linear-gradient(#8ad4ff, #72bafd);
+  box-shadow:
+    inset 0 calc(-1 * var(--bevel)) #488cdb,
+    inset var(--bevel) var(--bevel) #b6e8ff,
+    inset calc(-0.65 * var(--bevel)) 0 #66a9f0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ms-classic-tile:focus-visible {
+  z-index: 1;
+  outline-color: #ffbc14;
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+  .ms-classic-tile.is-covered:hover {
+    filter: brightness(1.12);
+  }
+  .ms-classic-tile.is-number:hover {
+    background: #fffadd;
+  }
+}
+
+.ms-classic-tile.is-covered:active {
+  box-shadow: inset 0 2px 3px #2b6ca4a1;
+  background: #6caeed;
+}
+
+.ms-classic-tile svg {
+  width: 68%;
+  height: 68%;
+  pointer-events: none;
+  shape-rendering: crispEdges;
+}
+
+.ms-classic-tile.is-flagged svg {
+  margin-bottom: var(--bevel);
+}
+
+.ms-classic-tile.is-opened {
+  border-radius: 0;
+  background: #e4edf5;
+  border: 0;
+  box-shadow: inset -1px -1px #bccddd;
+  cursor: default;
+  font: 900 calc(var(--tile) * 0.66) / 1 var(--msc-mono);
+  -webkit-text-stroke: calc(var(--tile) * 0.027);
+}
+
+.ms-classic-tile.is-number {
+  cursor: pointer;
+}
+
+.ms-classic-tile.n1 {
+  color: #1469d6;
+}
+.ms-classic-tile.n2 {
+  color: #168351;
+}
+.ms-classic-tile.n3 {
+  color: #d83a3a;
+}
+.ms-classic-tile.n4 {
+  color: #6b48be;
+}
+.ms-classic-tile.n5 {
+  color: #a02647;
+}
+.ms-classic-tile.n6 {
+  color: #047e91;
+}
+.ms-classic-tile.n7 {
+  color: #212e47;
+}
+.ms-classic-tile.n8 {
+  color: #586579;
+}
+
+.ms-classic-tile.is-blast {
+  background: #ff6a59;
+}
+
+.ms-classic-tile.is-wrong {
+  background: #ffd5cb;
+}
+
+.ms-classic-tile.is-wrong::after {
+  content: '';
+  position: absolute;
+  width: 80%;
+  height: 8%;
+  background: #cf253a;
+  box-shadow: 0 0 0 1px #fff;
+  transform: rotate(-45deg);
+}
+
+.ms-classic-tile.is-mismatch {
+  animation: msc-shake 0.22s ease;
+}
+
+.ms-classic-console[data-state='won'] .ms-classic-tile,
+.ms-classic-console[data-state='lost'] .ms-classic-tile {
+  cursor: default;
+  pointer-events: none;
+}
+
+.ms-classic-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: calc(16px + var(--frame)) calc(-1 * var(--frame)) 0;
+}
+
+.ms-classic-modes,
+.ms-classic-result {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+}
+
+.ms-classic-modes .ms-classic-key {
+  flex: 1;
+}
+
+.ms-classic-result {
+  justify-content: space-between;
+}
+
+.ms-classic-message {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.ms-classic-console[data-state='won'] .ms-classic-message {
+  color: #107550;
+}
+
+.ms-classic-console[data-state='lost'] .ms-classic-message {
+  color: #c2373c;
+}
+
+.ms-classic-confetti {
+  position: fixed;
+  top: -14px;
+  width: 9px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 50;
+  animation: msc-fall 2s linear forwards;
+}
+
+@keyframes msc-fall {
+  to {
+    transform: translate(var(--drift), 106vh) rotate(560deg);
+  }
+}
+
+@keyframes msc-shake {
+  25%,
+  75% {
+    transform: translateX(2px);
+  }
+  50% {
+    transform: translateX(-2px);
+  }
+}
+
+.ms-classic-dialog {
+  width: min(440px, 100vw - 32px);
+  max-height: 85svh;
+  overflow: auto;
+  border: 1px solid var(--ui-line, #ded7c7);
+  border-radius: 10px;
+  padding: 20px;
+  background: var(--ui-panel, #fcfaf4);
+  color: var(--ui-text, #283d35);
+}
+
+.ms-classic-dialog::backdrop {
+  background: #172b2380;
+}
+
+.ms-classic-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ms-classic-dialog-head h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ms-classic-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ms-classic-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ms-classic-fields input {
+  width: 100%;
+  text-align: center;
+  font-family: var(--msc-mono);
+}
+
+.ms-classic-score-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+
+.ms-classic-score-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px dashed var(--ui-line, #ded7c7);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.ms-classic-score-list small {
+  color: var(--ui-muted, #697466);
+  font-weight: 500;
+}
+
+.ms-classic-score-list b {
+  margin-left: auto;
+  font-family: var(--msc-mono);
+}
+
+.ms-classic-score-list li.is-current {
+  color: var(--ui-accent, #25483e);
+}
+
+.ms-classic-guide-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  margin: 12px 0;
+  font-size: 14px;
+}
+
+.ms-classic-guide-dl dt {
+  font-weight: 700;
+}
+
+.ms-classic-guide-dl dd {
+  margin: 0;
+  color: var(--ui-muted, #697466);
+  line-height: 1.55;
+}
+
+.ms-classic-dialog-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--ui-muted, #697466);
+  line-height: 1.5;
+}
+
+.ms-classic-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+  .ms-classic-console {
+    --pad: 12px;
+    --frame: 5px;
+    border-radius: 18px;
+  }
+
+  .ms-classic-levels button {
+    font-size: 13px;
+    height: 34px;
+  }
+
+  .ms-classic-dashboard {
+    height: 70px;
+  }
+
+  .ms-classic-stat output,
+  .ms-classic-stat [role='timer'] {
+    font-size: 24px;
+  }
+
+  .ms-classic-restart {
+    width: 48px;
+    height: 46px;
+    margin-left: -24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-classic * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

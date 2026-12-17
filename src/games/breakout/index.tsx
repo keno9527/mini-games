@@ -4,7 +4,7 @@ import { createRecord } from '@/api'
 import { LevelSettlement } from './settlement'
 import { readPlayerProgress, stageProgress } from '@/api/playerFiles'
 import { PencilSimple } from '@phosphor-icons/react'
-import '../game-surfaces.css'
+import './breakout.css'
 import { BRICK_COLORS, LEVEL_DETAILS, LEVEL_LAYOUTS } from './levels'
 import {
   advanceBall,

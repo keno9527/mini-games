@@ -1,0 +1,895 @@
+.game-page--jiangnan-boat .game-stage {
+  max-width: 1480px;
+  padding: 12px 20px 24px;
+}
+
+.jn-root {
+  --jn-ink: #242b29;
+  --jn-muted: #5d645c;
+  --jn-paper: #f3ecdc;
+  --jn-panel: rgba(246, 240, 226, 0.84);
+  --jn-panel-hover: rgba(252, 247, 236, 0.94);
+  --jn-panel-border: rgba(98, 86, 65, 0.34);
+  --jn-text: #222927;
+  --jn-text-soft: #596059;
+  --jn-gold: #b58038;
+  --jn-vermilion: #a9352a;
+  --jn-jade: #4a7a6e;
+  --jn-dial-bg: rgba(235, 226, 206, 0.72);
+  --jn-map-bg: radial-gradient(circle, rgba(244, 237, 222, 0.9) 0%, rgba(225, 214, 192, 0.94) 100%);
+  --jn-serif: 'Songti SC', 'STSong', 'STKaiti', 'KaiTi', 'SimSun', Georgia, serif;
+
+  position: relative;
+  width: 100%;
+  height: clamp(510px, calc(100vh - 154px), 780px);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e6dcc6;
+  color: var(--jn-text);
+  font-family: var(--jn-serif);
+  user-select: none;
+  box-shadow: 0 16px 46px rgba(48, 42, 32, 0.18);
+}
+
+.jn-theme--dark {
+  --jn-panel: rgba(20, 31, 40, 0.76);
+  --jn-panel-hover: rgba(34, 49, 62, 0.88);
+  --jn-panel-border: rgba(227, 211, 174, 0.34);
+  --jn-text: #f3ede0;
+  --jn-text-soft: rgba(235, 224, 200, 0.78);
+  --jn-gold: #e7c278;
+  --jn-dial-bg: rgba(14, 21, 28, 0.62);
+  --jn-map-bg: radial-gradient(circle, rgba(24, 40, 50, 0.9) 0%, rgba(14, 24, 32, 0.95) 100%);
+  background: #17232d;
+}
+
+.jn-canvas-host {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s ease;
+}
+
+/* Gallery state: mount the live 3D ink world inside a silk-framed scroll painting! */
+.jn-root--gallery .jn-canvas-host {
+  transform: scale(0.84) translateY(-10px);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 12px #e6dcc6,
+    0 0 0 15px #9b8868,
+    0 0 0 24px #2a241d,
+    0 28px 70px rgba(0, 0, 0, 0.65);
+}
+
+.jn-root--gallery {
+  background: radial-gradient(circle at 50% 35%, #262c2d 0%, #111618 76%);
+}
+
+/* Subtle Xuan paper vignette during gameplay */
+.jn-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 48%, transparent 56%, rgba(16, 22, 24, 0.36) 100%);
+  z-index: 2;
+}
+
+/* --- Gallery Title Overlay --- */
+.jn-gallery-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 24px 28px;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(13, 18, 20, 0.62) 0%,
+    rgba(13, 18, 20, 0.08) 32%,
+    rgba(13, 18, 20, 0.14) 64%,
+    rgba(13, 18, 20, 0.78) 100%
+  );
+}
+
+.jn-gallery-header {
+  text-align: center;
+  margin-top: 4px;
+}
+
+.jn-gallery-title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.jn-gallery-title {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 50px);
+  letter-spacing: 0.28em;
+  text-indent: 0.28em;
+  font-weight: 700;
+  color: #f6efe0;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.55);
+}
+
+.jn-seal-stamp {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  background: var(--jn-vermilion);
+  color: #f9efe4;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  border: 1.5px solid rgba(255, 224, 208, 0.55);
+  box-shadow: 0 4px 12px rgba(176, 36, 24, 0.45);
+}
+
+.jn-gallery-subtitle {
+  margin: 8px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  color: rgba(240, 232, 214, 0.86);
+}
+
+.jn-gallery-footer {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.jn-gallery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.jn-btn-enter {
+  padding: 12px 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(244, 212, 148, 0.75);
+  background: linear-gradient(135deg, #c64332 0%, #992c21 100%);
+  color: #fdf6e8;
+  font-family: var(--jn-serif);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-indent: 0.24em;
+  cursor: pointer;
+  box-shadow: 0 10px 28px rgba(140, 34, 24, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+}
+
+.jn-btn-enter:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 14px 32px rgba(168, 42, 30, 0.55);
+}
+
+.jn-btn-secondary {
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 1px solid var(--jn-panel-border);
+  background: rgba(24, 34, 38, 0.78);
+  color: #efe6d4;
+  font-family: var(--jn-serif);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.jn-btn-secondary:hover {
+  background: rgba(38, 52, 58, 0.88);
+  border-color: var(--jn-gold);
+}
+
+.jn-style-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.jn-style-pill {
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(232, 218, 188, 0.28);
+  background: rgba(18, 25, 29, 0.65);
+  color: rgba(242, 234, 218, 0.82);
+  font-family: var(--jn-serif);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.16s ease;
+}
+
+.jn-style-pill.is-active {
+  border-color: var(--jn-gold);
+  background: rgba(231, 194, 120, 0.22);
+  color: #fff3d6;
+}
+
+/* --- In-Game HUD Layer --- */
+.jn-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Top-Left Score & Poetic Flow Meter */
+.jn-hud-score {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  min-width: 158px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--jn-panel);
+  border: 1px solid var(--jn-panel-border);
+  backdrop-filter: blur(8px);
+}
+
+.jn-score-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.jn-score-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--jn-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.jn-score-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--jn-vermilion);
+  color: #fdf4e8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.jn-flow-track {
+  margin-top: 7px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(110, 98, 78, 0.22);
+  overflow: hidden;
+}
+
+.jn-flow-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5a8c7e 0%, #c48d44 65%, #a9352a 100%);
+  transition: width 0.12s linear;
+}
+
+.jn-flow-meta {
+  margin-top: 5px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--jn-text-soft);
+  letter-spacing: 0.06em;
+}
+
+/* Top-Center Compass & Active Destination */
+.jn-hud-compass {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.jn-compass-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 18px 8px 12px;
+  border-radius: 999px;
+  background: var(--jn-panel);
+  border: 1px solid var(--jn-panel-border);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.jn-compass-dial {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--jn-gold);
+  display: grid;
+  place-items: center;
+  background: var(--jn-dial-bg);
+}
+
+.jn-compass-needle {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 14px solid var(--jn-vermilion);
+  transform-origin: 50% 62%;
+  transition: transform 0.08s linear;
+}
+
+.jn-compass-info {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jn-compass-name {
+  display: block;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--jn-text);
+  line-height: 1.2;
+}
+
+.jn-compass-dist {
+  display: block;
+  font-size: 11px;
+  color: var(--jn-text-soft);
+  letter-spacing: 0.08em;
+}
+
+/* Action Callout Toast below compass */
+.jn-callout {
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(20, 29, 32, 0.82);
+  border: 1px solid rgba(231, 194, 120, 0.52);
+  text-align: center;
+  animation: jn-fade-slide 0.25s ease-out;
+}
+
+.jn-callout--vermilion {
+  border-color: rgba(220, 82, 65, 0.8);
+  background: rgba(92, 24, 19, 0.84);
+}
+
+.jn-callout--jade {
+  border-color: rgba(118, 178, 160, 0.72);
+}
+
+.jn-callout strong {
+  display: block;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: #fff4df;
+}
+
+.jn-callout span {
+  display: block;
+  font-size: 11px;
+  color: rgba(244, 232, 210, 0.82);
+  margin-top: 2px;
+}
+
+/* Top-Right Controls Cluster */
+.jn-hud-actions {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.jn-icon-row {
+  display: flex;
+  gap: 7px;
+}
+
+.jn-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--jn-panel-border);
+  background: var(--jn-panel);
+  color: var(--jn-text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: all 0.15s ease;
+}
+
+.jn-icon-btn:hover,
+.jn-icon-btn.is-active {
+  border-color: var(--jn-vermilion);
+  background: var(--jn-panel-hover);
+  color: var(--jn-vermilion);
+}
+
+.jn-style-select {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--jn-panel-border);
+  background: var(--jn-panel);
+  color: var(--jn-text);
+  font-family: var(--jn-serif);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+/* Right-Margin Vertical Chinese Calligraphy Verse (应景浮墨) */
+.jn-verse-ribbon {
+  position: absolute;
+  top: 48%;
+  right: 22px;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 14px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(245, 239, 226, 0.92) 0%, rgba(235, 226, 206, 0.86) 100%);
+  color: #20282a;
+  border: 1px solid rgba(114, 98, 74, 0.35);
+  box-shadow: 0 12px 32px rgba(15, 22, 24, 0.25);
+  animation: jn-ink-bloom 0.55s ease-out;
+}
+
+.jn-verse-columns {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 8px;
+}
+
+.jn-verse-line {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.35;
+  color: #1b2427;
+  white-space: nowrap;
+}
+
+.jn-verse-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-right: 4px;
+  border-right: 1px solid rgba(114, 98, 74, 0.25);
+  flex-shrink: 0;
+}
+
+.jn-verse-poet {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #5b635e;
+  white-space: nowrap;
+}
+
+.jn-verse-tag {
+  writing-mode: horizontal-tb;
+  padding: 3px 5px;
+  border-radius: 3px;
+  background: var(--jn-vermilion);
+  color: #fdf4ea;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* Floating 3D-Projected NPC Speech Bubble */
+.jn-npc-bubble {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  max-width: 240px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(246, 240, 227, 0.94);
+  color: #222b2d;
+  border: 1px solid rgba(94, 82, 62, 0.42);
+  box-shadow: 0 8px 22px rgba(14, 20, 24, 0.32);
+  pointer-events: none;
+}
+
+.jn-npc-bubble strong {
+  display: block;
+  font-size: 11px;
+  color: var(--jn-vermilion);
+  letter-spacing: 0.1em;
+  margin-bottom: 2px;
+}
+
+.jn-npc-bubble p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* Bottom-Left Circular Minimap & Highlights Toggle */
+.jn-hud-map {
+  position: absolute;
+  bottom: 16px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.jn-minimap-frame {
+  width: 134px;
+  height: 134px;
+  border-radius: 50%;
+  border: 2px solid var(--jn-panel-border);
+  background: var(--jn-map-bg);
+  box-shadow: 0 8px 24px rgba(24, 22, 18, 0.22);
+  overflow: hidden;
+  position: relative;
+}
+
+.jn-minimap-north {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--jn-vermilion);
+  pointer-events: none;
+}
+
+.jn-highlights-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--jn-panel-border);
+  background: var(--jn-panel);
+  color: var(--jn-text);
+  font-family: var(--jn-serif);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.jn-highlights-btn:hover {
+  border-color: var(--jn-vermilion);
+}
+
+.jn-kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--jn-panel-border);
+  background: rgba(128, 112, 86, 0.14);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  color: var(--jn-vermilion);
+}
+
+/* Bottom-Center Subtle Mode Prompt */
+.jn-hud-status {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--jn-panel);
+  border: 1px solid var(--jn-panel-border);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--jn-text);
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+/* Bottom-Right Live-Highlighting Keycaps (C to toggle) */
+.jn-keycaps {
+  position: absolute;
+  bottom: 16px;
+  right: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.jn-keycaps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  gap: 4px;
+}
+
+.jn-keycap {
+  height: 31px;
+  min-width: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--jn-panel-border);
+  background: var(--jn-panel);
+  color: var(--jn-text);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.08s ease;
+}
+
+.jn-keycap.is-pressed {
+  border-color: var(--jn-vermilion);
+  background: rgba(169, 53, 42, 0.86);
+  color: #fdf4e8;
+  transform: translateY(1px);
+}
+
+.jn-keycaps-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* --- Highlights & Poetry Scroll Modal / Drawer (Tab) --- */
+.jn-drawer-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background: rgba(12, 18, 21, 0.54);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.jn-drawer {
+  width: min(760px, 100%);
+  max-height: 86%;
+  overflow-y: auto;
+  border-radius: 14px;
+  background: #f4eee0;
+  color: #212c2f;
+  border: 2px solid #b9a582;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.45);
+  padding: 20px 22px;
+}
+
+.jn-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #d5cab2;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+
+.jn-drawer-header h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 0.16em;
+  color: #1f3335;
+}
+
+.jn-drawer-close {
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px solid #b5a68c;
+  background: #ebe3d0;
+  color: #2b3838;
+  font-family: var(--jn-serif);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.jn-landmark-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.jn-landmark-card {
+  border-radius: 10px;
+  border: 1px solid #d6cbb4;
+  background: #fbf7ed;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jn-landmark-card.is-target {
+  border-color: var(--jn-vermilion);
+  box-shadow: 0 0 0 1px rgba(201, 61, 48, 0.25);
+}
+
+.jn-landmark-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jn-landmark-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jn-landmark-title strong {
+  font-size: 16px;
+  letter-spacing: 0.1em;
+}
+
+.jn-landmark-seals {
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: var(--jn-vermilion);
+}
+
+.jn-landmark-poem {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f1e9d8;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #324041;
+}
+
+.jn-landmark-poem-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 11px;
+  color: #6a6d64;
+  margin-bottom: 4px;
+}
+
+.jn-landmark-poem-head span:last-child {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.jn-landmark-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: #656e68;
+}
+
+.jn-nav-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #355855;
+  background: #284745;
+  color: #f6efe0;
+  font-family: var(--jn-serif);
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.jn-nav-btn:hover {
+  background: #35605d;
+}
+
+/* Theater mode subtle prompt */
+.jn-theater-pill {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(18, 26, 30, 0.56);
+  color: rgba(244, 236, 220, 0.85);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  border: 1px solid rgba(231, 194, 120, 0.28);
+}
+
+.jn-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: #1b2427;
+  color: #f2e8d4;
+}
+
+@keyframes jn-fade-slide {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes jn-ink-bloom {
+  from {
+    opacity: 0;
+    transform: translateY(-46%) scale(0.96);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+    filter: blur(0);
+  }
+}
+
+@media (max-width: 720px) {
+  .jn-root {
+    height: clamp(500px, calc(100vh - 96px), 760px);
+  }
+  .jn-landmark-grid {
+    grid-template-columns: 1fr;
+  }
+  .jn-verse-ribbon {
+    display: none;
+  }
+  .jn-hud-status {
+    display: none;
+  }
+  .jn-minimap-frame {
+    width: 108px;
+    height: 108px;
+  }
+}
