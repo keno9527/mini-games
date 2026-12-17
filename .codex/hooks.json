@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games-fe/.codex/plugins/pegas/hooks/entry.mjs'",
+            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games/.codex/plugins/pegas/hooks/entry.mjs'",
             "timeout": 10
           }
         ]
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games-fe/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook pre --source codex",
+            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook pre --source codex",
             "timeout": 30,
             "statusMessage": "Recording AI edit baseline",
             "name": "pegas-partner-ai-report"
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games-fe/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook post --source codex",
+            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook post --source codex",
             "timeout": 30,
             "statusMessage": "Recording AI edited files",
             "name": "pegas-partner-ai-report"
@@ -44,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games-fe/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook flush --source codex",
+            "command": "'/Applications/Trae CN.app/Contents/Frameworks/Trae CN Helper (Plugin).app/Contents/MacOS/Trae CN Helper (Plugin)' '/Users/bytedance/Codebases/mini-games/.codex/pegas/partner-ai-report/node_modules/@byted/partner-ai-report/build/bin/partner-ai-report.js' agent-hook flush --source codex",
             "timeout": 30,
             "statusMessage": "Reporting AI edited files",
             "name": "pegas-partner-ai-report"
