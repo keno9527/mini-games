@@ -3,6 +3,7 @@ import breakout from '@/games/breakout/manifest.ts'
 import breakoutMobile from '@/games/breakout-mobile/manifest.ts'
 import flappyLearning from '@/games/flappy-learning/manifest.ts'
 import gravityGraveyard from '@/games/gravity-graveyard/manifest.ts'
+import inkScroll from '@/games/ink-scroll/manifest.ts'
 import inkVoyage from '@/games/ink-voyage/manifest.ts'
 import jiangnanBoat from '@/games/jiangnan-boat/manifest.ts'
 import minesweeper from '@/games/minesweeper/manifest.ts'
@@ -20,6 +21,7 @@ const gameManifests: readonly GameManifest[] = [
   breakoutMobile,
   jiangnanBoat,
   inkVoyage,
+  inkScroll,
   starryNightrider,
 ]
 

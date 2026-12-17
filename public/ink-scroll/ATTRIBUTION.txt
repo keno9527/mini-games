@@ -1,0 +1,22 @@
+Public Domain Classical Chinese Landscape Masterworks (PD-Old-100) via Wikimedia Commons:
+
+1. qianli-*.webp — 王希孟《千里江山图》（北宋，1113，北京故宫博物院藏）
+   Source: Wikimedia Commons — File:Wang Ximeng - A Thousand Li of River (Bridge).jpg (Public domain)
+
+2. xiaoxiang-*.webp — 董源《潇湘图》（五代南唐，北京故宫博物院藏）
+   Source: Wikimedia Commons — File:Xiao and Xiang rivers.jpg (Public domain)
+
+3. xishan-*.webp — 夏圭《溪山清远图》（南宋，台北故宫博物院藏）
+   Source: Wikimedia Commons — File:Xia Gui - Pure and Remote View of Streams and Mountains - right half.jpg (Public domain)
+
+4. xihu-*.webp — 李嵩《西湖图卷》（南宋，上海博物馆藏）
+   Source: Wikimedia Commons — File:李嵩 西湖图卷.jpg (Public domain)
+
+5. fuchun-*.webp — 黄公望《富春山居图（无用师卷）》（元，1350，台北故宫博物院藏）
+   Source: Wikimedia Commons — File:富春山居圖(無用師卷).jpg (Public domain)
+
+6. jinjiao-*.webp — 文徵明《金焦落照图卷》（明，1495，公有领域传世名作）
+   Source: Wikimedia Commons — File:文徵明 金焦落照图卷.jpg (Public domain)
+
+Font:
+- brush.woff2 — Ma Shan Zheng (SIL Open Font License 1.1, see OFL.txt)

@@ -289,18 +289,27 @@ body {
 .library-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: 4px;
+  margin: auto 0 12px;
 }
 .library-tags span {
   background: #eeeee3;
   color: #667663;
-  padding: 3px 8px;
+  padding: 3px 5px;
   font-size: 11px;
   border-radius: 4px;
+  white-space: nowrap;
+}
+.library-tags [data-agent] {
+  font-weight: 600;
+  background: #dceee6;
+  color: #17644e;
+}
+.library-tags [data-agent='Gemini'] {
+  background: #e6eafb;
+  color: #425892;
 }
 .library-card-action {
-  margin-top: auto;
   display: flex;
   justify-content: space-between;
   align-items: center;

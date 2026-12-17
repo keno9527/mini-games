@@ -2,6 +2,7 @@ export interface Game {
   id: string
   name: string
   description: string
+  aiAgent: 'GPT' | 'Gemini'
   tags: string[]
   /** 简单、中等、复杂 */
   difficulties: string[]

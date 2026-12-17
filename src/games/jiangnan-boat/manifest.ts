@@ -3,6 +3,7 @@ import type { GameManifest } from '@/games/manifest.ts'
 export default {
   game: {
     id: 'jiangnan-boat',
+    aiAgent: 'Gemini',
     name: '烟雨行舟',
     description:
       '展卷入画，泛一叶乌篷轻舟漫游 3D 水墨江南。穿桥跃浪、弃舟登岸、踏檐听雨，沿途拾诗印、赏名句。',

@@ -17,6 +17,14 @@ test('tank battle is available as an internal plaza game', () => {
   assert.deepEqual(game.difficulties, ['经典战役'])
 })
 
+test('plaza entries credit Gemini for Minesweeper, Jiangnan Boat and Ink Scroll, and GPT for the others', () => {
+  for (const game of gameCatalog) {
+    const isGemini =
+      game.id === 'minesweeper' || game.id === 'jiangnan-boat' || game.id === 'ink-scroll'
+    assert.equal(game.aiAgent, isGemini ? 'Gemini' : 'GPT', game.id)
+  }
+})
+
 test('every catalog game is exposed through one runtime manifest', async () => {
   const registry = (await import('../src/games/registry.ts')) as GameRegistry
 

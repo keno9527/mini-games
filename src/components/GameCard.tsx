@@ -8,6 +8,7 @@ import {
   GameController,
   Mountains,
   MoonStars,
+  Scroll,
   Target,
   type Icon,
 } from '@phosphor-icons/react'
@@ -21,6 +22,7 @@ const gameIcons: Record<string, Icon> = {
   'starry-nightrider': MoonStars,
   'ink-voyage': Mountains,
   'jiangnan-boat': Boat,
+  'ink-scroll': Scroll,
 }
 
 interface Props {
@@ -33,11 +35,8 @@ export function GameIcon({ gameId, size = 30 }: { gameId: string; size?: number 
 }
 
 export default function GameCard({ game }: Props) {
-  const {
-    badge,
-    actionLabel = '开始游戏',
-    variant = 'default',
-  } = getGameManifest(game.id)?.presentation ?? {}
+  const manifest = getGameManifest(game.id)
+  const { badge, actionLabel = '开始游戏', variant = 'default' } = manifest?.presentation ?? {}
   return (
     <GameLaunchLink gameId={game.id} className={`library-card library-card--${variant}`}>
       <div className="library-card-top">
@@ -47,6 +46,9 @@ export default function GameCard({ game }: Props) {
       <h3>{game.name}</h3>
       <p>{game.description}</p>
       <div className="library-tags">
+        <span data-agent={game.aiAgent}>
+          {game.aiAgent} {manifest?.runtime.kind === 'external' ? '接入' : '实现'}
+        </span>
         {game.tags.map((tag) => (
           <span key={tag}>{tag}</span>
         ))}

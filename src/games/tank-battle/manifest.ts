@@ -3,6 +3,7 @@ import type { GameManifest } from '@/games/manifest.ts'
 export default {
   game: {
     id: 'tank-battle',
+    aiAgent: 'GPT',
     name: '坦克大战',
     description:
       '单人作战或双手柄双人合作，挑战 Battle City 经典 35 关和 Tank A 的 50 关地图，守护老鹰基地。',
