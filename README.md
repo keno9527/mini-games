@@ -1,6 +1,6 @@
 # Mini Games
 
-一个基于 React + TypeScript + Vite 构建的小游戏合集。通过本机开发或预览服务选择玩家、游玩并保存结算记录。
+一个基于 React + TypeScript + Vite 构建的小游戏合集。支持免登录游客试玩；通过本机开发或预览服务选择玩家后，还可保存战绩与进度。
 
 ## 技术栈
 
@@ -13,23 +13,16 @@
 
 ## 游戏列表
 
-项目内置以下小游戏（位于 `src/games/`）：
+项目当前内置以下 6 款小游戏（位于 `src/games/`）：
 
-- 象棋残局 Xiangqi Endgames
-- 坦克大战 Tank Battle
-- 引力墓场 Gravity Graveyard
-- 折光回廊 Laser Mirror
-- 打砖块 Breakout
-- 五子棋 Gomoku
-- 记忆翻牌 Memory Card
-- 扫雷 Minesweeper
-- 贪吃蛇 Snake
-- 俄罗斯方块 Tetris
-- 24 点 Twenty-Four Points
-- 打地鼠 Whack-A-Mole
-- 斗兽棋 Animal Chess
+- **引力墓场** Gravity Graveyard（`gravity-graveyard`）
+- **坦克大战** Tank Battle（`tank-battle`）
+- **扫雷** Minesweeper（`minesweeper`）
+- **FlappyLearning 神经进化**（`flappy-learning`）
+- **打砖块** Breakout（`breakout`）
+- **打砖块（手机端）** Breakout Mobile（`breakout-mobile`）
 
-注册清单以 `src/games/registry.ts:18` 为准；首页另按 `src/pages/Home.tsx:8` 的隐藏名单过滤，注册不等于首页展示。
+注册清单与首页展示顺序以 `src/games/registry.ts:11` 为准。
 
 ## 目录结构
 
@@ -69,7 +62,7 @@ npm install
 npm run dev
 ```
 
-默认访问 `http://localhost:5183`，先创建或选择玩家。文件接口仅接受本机 Host 和同源请求；通过局域网 IP 访问不支持玩家存档。
+默认访问 `http://localhost:5183`，点击游戏即可游客试玩，或创建/选择玩家以保存结算记录。文件接口仅接受本机 Host 和同源请求；通过局域网 IP 访问不支持玩家存档。
 
 ### 构建生产包
 
@@ -83,7 +76,7 @@ npm run build
 npm run preview
 ```
 
-开发与预览服务均提供文件存档接口。`dist/client/` 和 `dist/server/index.js` 只包含静态应用与资源 Worker，单独上传它们不能完成当前玩家选择和存档流程，详见 [发布说明](knowledge/runbooks/release.md)。
+开发与预览服务均提供文件存档接口。`dist/client/` 和 `dist/server/index.js` 只包含静态应用与资源 Worker（仓库同时配置了 GitHub Pages 自动部署至 `/mini-games/`），静态部署下支持游客试玩，但不包含本机玩家文件存档服务，详见 [发布说明](knowledge/runbooks/release.md)。
 
 ## 许可证
 
