@@ -4,7 +4,7 @@
 
 mini-games 是一个在浏览器中运行的小游戏聚合广场（Game Hub）。当前完整流程依赖本机 Vite 开发或预览服务：玩家先创建或选择档案，游戏结算后将战绩与进度写入项目中的玩家文件。
 
-- **仓库**：git@github.com:keno9527/mini-games-fe.git
+- **仓库**：git@github.com:keno9527/mini-games.git
 - **主分支**：main
 - **产物形态**：客户端 SPA 输出到 `dist/client/`，静态资源 Worker 输出到 `dist/server/index.js`。构建产物不包含本机文件存档接口，运行边界见 [系统上下文](./architecture/system-context.md)。
 

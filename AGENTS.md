@@ -5,7 +5,7 @@
 ## 项目简介
 
 - 工程名称：mini-games
-- 仓库地址：git@github.com:keno9527/mini-games-fe.git
+- 仓库地址：git@github.com:keno9527/mini-games.git
 - 主分支：main
 - 技术栈：React 19 + TypeScript + Vite 8 + React Router 7 + Zustand + Tailwind CSS 3
 - 数据：本机 Vite HTTP 中间件读写 `data/players/*.json`；localStorage 保留待保存结算备份、偏好及部分游戏数据。运行边界见 `knowledge/architecture/system-context.md`。
