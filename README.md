@@ -18,11 +18,11 @@
 - **引力墓场** Gravity Graveyard（`gravity-graveyard`）
 - **坦克大战** Tank Battle（`tank-battle`）
 - **扫雷** Minesweeper（`minesweeper`）
-- **FlappyLearning 神经进化**（`flappy-learning`）
 - **打砖块** Breakout（`breakout`）
 - **打砖块（手机端）** Breakout Mobile（`breakout-mobile`）
 - **烟雨行舟**（`jiangnan-boat`）
 - **山河行记**（`ink-voyage`）
+- **丹青诗卷**（`ink-scroll`）
 - **[Starry Nightrider 星夜骑行](https://starrynightrider.com/)**（`starry-nightrider`，在新标签页打开外部网站）
 
 注册清单与首页展示顺序以 `src/games/registry.ts:14` 为准。

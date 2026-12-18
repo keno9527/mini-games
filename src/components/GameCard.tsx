@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   Boat,
   Bomb,
-  Brain,
   GameController,
   Mountains,
   MoonStars,
@@ -16,7 +15,6 @@ import type { Game } from '@/types'
 
 const gameIcons: Record<string, Icon> = {
   minesweeper: Bomb,
-  'flappy-learning': Brain,
   breakout: Target,
   'breakout-mobile': Target,
   'starry-nightrider': MoonStars,

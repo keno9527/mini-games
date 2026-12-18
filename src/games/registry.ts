@@ -1,7 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
 import breakout from '@/games/breakout/manifest.ts'
 import breakoutMobile from '@/games/breakout-mobile/manifest.ts'
-import flappyLearning from '@/games/flappy-learning/manifest.ts'
 import gravityGraveyard from '@/games/gravity-graveyard/manifest.ts'
 import inkScroll from '@/games/ink-scroll/manifest.ts'
 import inkVoyage from '@/games/ink-voyage/manifest.ts'
@@ -16,7 +15,6 @@ const gameManifests: readonly GameManifest[] = [
   gravityGraveyard,
   tankBattle,
   minesweeper,
-  flappyLearning,
   breakout,
   breakoutMobile,
   jiangnanBoat,
